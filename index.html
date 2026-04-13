@@ -1,0 +1,1611 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Scope 3 — Full Prototype</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{font-family:'Inter',system-ui,sans-serif;background:#f4f5f7;color:#111827;-webkit-font-smoothing:antialiased}
+.shell{height:100vh;overflow:hidden}
+
+/* VIEWS */
+.view{display:none;height:100vh;overflow-y:auto;padding:24px 36px 48px}
+.view.active{display:block}
+.inner{width:100%}
+
+/* COMMON */
+.back-btn{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:500;color:#6b7280;padding:7px 14px;border-radius:7px;border:1px solid #e5e7eb;background:#fff;cursor:pointer;transition:all .12s}
+.back-btn:hover{border-color:#d1d5db;color:#374151}
+.crumb{font-size:12px;color:#9ca3af}.crumb b{color:#6b7280;font-weight:500}
+.nav-row{display:flex;align-items:center;gap:14px;margin-bottom:22px}
+
+/* SUMMARY CARDS */
+.sum-row{display:flex;gap:12px;margin-bottom:22px}
+.sum-card{background:#fff;border:1px solid #ebebef;border-radius:12px;padding:16px 20px;flex:1;position:relative}
+.sum-card.mc{flex:1.4}
+.sum-card.mc::before,.sum-card.up::before,.sum-card.dn::before{content:'';position:absolute;left:0;top:0;width:4px;height:100%;border-radius:4px 0 0 4px}
+.sum-card.mc::before{background:#2563eb}
+.sum-card.up::before{background:#3b82f6}
+.sum-card.dn::before{background:#f59e0b}
+.sl{font-size:11px;text-transform:uppercase;letter-spacing:.7px;font-weight:600;color:#9ca3af}
+.sv{font-size:28px;font-weight:800;color:#111827;letter-spacing:-.8px;margin-top:4px}
+.sum-card:not(.mc) .sv{font-size:22px}
+.su{font-size:12px;color:#9ca3af;margin-top:2px}
+.sm{font-size:12px;color:#9ca3af;margin-top:3px}
+
+/* STAT CARDS small */
+.st-row{display:flex;gap:12px;margin-bottom:22px;align-items:stretch}
+.st{background:#fff;border:1px solid #ebebef;border-radius:10px;padding:14px 18px;flex:1}
+.st .sl{margin-bottom:0}
+.st-v{font-size:22px;font-weight:800;color:#111827;margin-top:3px}
+
+/* SECTION HEADERS */
+.sec-hd{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.sec-t{font-size:14px;font-weight:700}
+.sec-c{font-size:12px;color:#9ca3af}
+.sec-tot{margin-left:auto;font-size:13px;font-weight:700;color:#374151}
+
+/* FILTER DROPDOWNS */
+.col-filter{position:relative;cursor:pointer;display:inline-flex;align-items:center;gap:4px;user-select:none}
+.col-filter:hover{color:#6b7280}
+.cf-chev{font-size:9px;color:#c9cdd4;transition:color .12s}
+.col-filter:hover .cf-chev{color:#9ca3af}
+.cf-dot{width:5px;height:5px;border-radius:50%;background:#2563eb;display:none}
+.cf-dot.on{display:inline-block}
+.fd{display:none;position:absolute;top:calc(100% + 6px);left:0;background:#fff;border:1px solid #e5e7eb;border-radius:10px;box-shadow:0 4px 20px rgba(0,0,0,.1);z-index:30;min-width:230px;padding:0;overflow:hidden}
+.fd.open{display:block}
+.fd.right{left:auto;right:0}
+.fd-sort{padding:10px 14px;display:flex;align-items:center;gap:6px}
+.fd-sort-lbl{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;color:#9ca3af;margin-right:auto}
+.fd-sort-btn{font-size:11px;font-weight:600;padding:4px 10px;border-radius:5px;border:1px solid #e5e7eb;background:#fff;color:#6b7280;cursor:pointer;display:inline-flex;align-items:center;gap:3px;transition:all .12s;font-family:inherit}
+.fd-sort-btn:hover{border-color:#d1d5db;color:#374151}
+.fd-sort-btn.active{background:#eff6ff;border-color:#bfdbfe;color:#2563eb}
+.fd-div{height:1px;background:#f3f4f6}
+.fd-search{padding:8px 14px}
+.fd-search input{width:100%;padding:6px 10px 6px 28px;border:1px solid #e5e7eb;border-radius:6px;font-size:12px;font-family:inherit;outline:none;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='13' height='13' viewBox='0 0 24 24' fill='none' stroke='%239ca3af' stroke-width='2'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cpath d='m21 21-4.3-4.3'/%3E%3C/svg%3E") 8px center no-repeat}
+.fd-search input:focus{border-color:#2563eb;box-shadow:0 0 0 2px rgba(37,99,235,.1)}
+.fd-list{padding:4px 6px;max-height:180px;overflow-y:auto}
+.fd-opt{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:6px;cursor:pointer;transition:background .1s;font-size:12px;color:#374151}
+.fd-opt:hover{background:#f8f9fb}
+.fd-opt input[type=checkbox]{width:14px;height:14px;border-radius:3px;accent-color:#2563eb;cursor:pointer;flex-shrink:0}
+.fd-opt .h-ind{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.fd-opt .h-lbl{font-weight:600}
+.fd-opt .h-range{font-size:11px;color:#9ca3af;margin-left:auto}
+.fd-opt .m-pill{font-size:10px;font-weight:600;padding:2px 7px;border-radius:4px}
+.fd-count{padding:6px 14px;font-size:11px;color:#9ca3af;border-top:1px solid #f3f4f6}
+.fd-clear{padding:8px 14px;border-top:1px solid #f3f4f6;text-align:center}
+.fd-clear a{font-size:11px;font-weight:600;color:#2563eb;cursor:pointer;text-decoration:none}
+.fd-clear a:hover{text-decoration:underline}
+.fd-empty{padding:12px 14px;font-size:12px;color:#9ca3af;text-align:center}
+
+
+/* UPLOAD STEPPER */
+@keyframes upspin{to{transform:rotate(360deg)}}
+.up-step{display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;opacity:.4;transition:opacity .2s}
+.up-step.active{opacity:1}
+.up-step.done{opacity:.7}
+.up-step-num{width:32px;height:32px;border-radius:50%;background:#f3f4f6;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#6b7280;transition:all .2s}
+.up-step.active .up-step-num{background:#2563eb;color:#fff}
+.up-step.done .up-step-num{background:#dcfce7;color:#16a34a}
+.up-step-label{font-size:11px;font-weight:600;color:#9ca3af;white-space:nowrap}
+.up-step.active .up-step-label{color:#2563eb}
+.up-step-line{width:60px;height:2px;background:#e5e7eb;margin:0 4px;margin-bottom:20px}
+.up-panel{background:#fff;border:1px solid #ebebef;border-radius:12px;padding:28px 32px}
+
+/* TABLE VIEW */
+.tbl{width:100%;border-collapse:collapse}
+.tbl th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.6px;font-weight:600;color:#9ca3af;padding:8px 12px;border-bottom:1px solid #e5e7eb}
+.tbl th.r{text-align:right}.tbl th.c{text-align:center}
+.tbl-sec td{padding:6px 12px;font-size:12px;font-weight:700;color:#6b7280;text-transform:uppercase;letter-spacing:.8px;background:#f8f9fb;border-bottom:1px solid #e5e7eb}
+.tbl-row{cursor:pointer;transition:background .1s}
+.tbl-row:hover{background:#f8f9fb}
+.tbl-row td{padding:10px 12px;border-bottom:1px solid #f3f4f6;vertical-align:middle}
+.tbl-row td.r{text-align:right}.tbl-row td.c{text-align:center}
+.tbl-ico{width:28px;height:28px;background:#f3f4f6;border-radius:7px;display:inline-flex;align-items:center;justify-content:center}
+.tbl-ico svg{width:13px;height:13px;color:#6b7280}
+.tbl-nm{font-size:13px;font-weight:600;color:#374151}
+.tbl-val{font-size:15px;font-weight:800;color:#111827}
+.bw{display:flex;align-items:center;gap:8px}
+.bt{flex:1;height:14px;background:#f3f4f6;border-radius:4px;overflow:hidden;min-width:60px}
+.bf{height:100%;border-radius:4px}
+.bf.up{background:#3b82f6}.bf.dn{background:#fbbf24}
+.th{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;padding:3px 10px;border-radius:20px}
+.td7{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+.tm{font-size:12px;font-weight:500;color:#6b7280;background:#f3f4f6;padding:2px 10px;border-radius:5px;display:inline-block}
+.ta{font-size:15px;color:#d1d5db}
+.tbl-row:hover .row-hint{opacity:1!important;transition:opacity .25s ease-in}
+
+/* TABS */
+.tabs{display:flex;gap:0;border-bottom:2px solid #e5e7eb;margin-bottom:24px}
+.tab{padding:10px 20px;font-size:14px;font-weight:600;color:#9ca3af;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px;transition:all .15s;user-select:none}
+.tab:hover{color:#6b7280}
+.tab.active{color:#1d4ed8;border-bottom-color:#1d4ed8}
+.tp-c{display:none}.tp-c.active{display:block}
+
+/* CHARTS */
+.chr{display:flex;gap:16px;margin-bottom:20px}
+.chc{background:#fff;border:1px solid #ebebef;border-radius:10px;padding:18px 20px}
+.cht{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:#9ca3af;margin-bottom:14px}
+.hbr{display:flex;align-items:center;gap:10px;margin-bottom:10px;cursor:pointer;padding:5px 8px;border-radius:6px;transition:background .12s}
+.hbr:hover{background:#f8f9fb}
+.hbl{font-size:13px;color:#374151;width:130px;flex-shrink:0;font-weight:500}
+.hbt{flex:1;height:16px;background:#f3f4f6;border-radius:4px;overflow:hidden}
+.hbf{height:100%;border-radius:4px;background:linear-gradient(90deg,#3b82f6,#2563eb)}
+.hbv{font-size:12px;font-weight:700;color:#374151;width:80px;text-align:right;flex-shrink:0}
+.dnw{display:flex;align-items:center;gap:20px}
+.dn-c{width:110px;height:110px;border-radius:50%;position:relative;flex-shrink:0}
+.dn-cn{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:56px;height:56px;background:#fff;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#6b7280;line-height:1.3}
+.ml{display:flex;flex-direction:column;gap:10px;flex:1}
+.mr{display:flex;align-items:center;gap:8px}
+.md{width:10px;height:10px;border-radius:3px;flex-shrink:0}
+.mn{font-size:13px;color:#374151;flex:1}
+.mp-v{font-size:13px;font-weight:700;color:#374151}
+
+/* GROUP TABLE (category page) */
+.gt{width:100%;border-collapse:collapse;background:#fff;border:1px solid #ebebef;border-radius:10px;overflow:hidden}
+.gt th{text-align:left;padding:10px 16px;background:#f8f9fb;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:#9ca3af;border-bottom:1px solid #ebebef}
+.gt td{padding:12px 16px;font-size:13px;color:#374151;border-bottom:1px solid #f3f4f6}
+.gt tr:last-child td{border-bottom:none}
+.gt tbody tr{cursor:pointer;transition:background .1s}
+.gt tbody tr:hover{background:#f8f9fb}
+.gl{color:#1d4ed8;font-weight:600}
+.hg{color:#16a34a;font-weight:600}.hp{color:#ca8a04;font-weight:600}.hr{color:#dc2626;font-weight:600}
+
+/* METHOD PILLS */
+.mp{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:4px}
+.mp-a{background:#dcfce7;color:#166534}
+.mp-b{background:#dbeafe;color:#1e40af}
+.mp-c{background:#fef3c7;color:#92400e}
+.mp-d{background:#fee2e2;color:#991b1b}
+.h-dot{width:7px;height:7px;border-radius:50%;display:inline-block}
+
+/* GROUP PAGE — groups as clickable cards */
+.grp-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:12px;margin-bottom:20px}
+.grp-card{background:#fff;border:1px solid #ebebef;border-radius:10px;padding:16px 20px;cursor:pointer;transition:all .15s;display:flex;flex-direction:column;gap:10px}
+.grp-card:hover{border-color:#d1d5db;box-shadow:0 1px 4px rgba(0,0,0,.03),0 3px 10px rgba(0,0,0,.02)}
+.gc-top{display:flex;justify-content:space-between;align-items:center}
+.gc-name{font-size:15px;font-weight:700;color:#111827}
+.gc-arrow{font-size:15px;color:#d1d5db;transition:all .15s}
+.grp-card:hover .gc-arrow{color:#2563eb;transform:translateX(2px)}
+.gc-bar{height:8px;background:#f3f4f6;border-radius:4px;overflow:hidden}
+.gc-bar-fill{height:100%;border-radius:4px;background:linear-gradient(90deg,#60a5fa,#2563eb)}
+.gc-stats{display:flex;gap:16px;font-size:12px;color:#6b7280}
+.gc-stats b{color:#111827;font-weight:700}
+.gc-health{display:flex;align-items:center;gap:4px;font-size:12px;font-weight:600}
+.gc-ft{display:flex;justify-content:space-between;align-items:center}
+
+/* GROUP DETAIL PAGE — items table */
+.items-toolbar{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.search-box{flex:1;padding:9px 14px 9px 36px;border:1px solid #e5e7eb;border-radius:8px;font-size:13px;font-family:inherit;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%239ca3af' stroke-width='2'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cpath d='m21 21-4.3-4.3'/%3E%3C/svg%3E") 10px center no-repeat;outline:none}
+.search-box:focus{border-color:#2563eb;box-shadow:0 0 0 3px rgba(99,102,241,.1)}
+.fbtn{padding:9px 14px;border:1px solid #e5e7eb;border-radius:8px;font-size:13px;font-weight:500;color:#374151;background:#fff;cursor:pointer;font-family:inherit}
+.fbtn:hover{border-color:#d1d5db}
+
+.it-tbl{width:100%;border-collapse:collapse;background:#fff;border:1px solid #ebebef;border-radius:10px;overflow:hidden}
+.it-tbl th{text-align:left;padding:10px 14px;background:#f8f9fb;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.4px;color:#9ca3af;border-bottom:1px solid #ebebef}
+.it-tbl th.r{text-align:right}.it-tbl th.c{text-align:center}
+.it-row{cursor:pointer;transition:background .1s}
+.it-row:hover{background:#f8f9fb}
+.it-row td{padding:11px 14px;font-size:13px;color:#374151;border-bottom:1px solid #f3f4f6;vertical-align:middle}
+.it-row:last-child td{border-bottom:none}
+.it-row td.r{text-align:right}.it-row td.c{text-align:center}
+.it-product{font-weight:600;color:#111827;font-size:13px}
+.it-vendor{color:#6b7280;font-size:13px}
+.it-em{font-size:14px;font-weight:800;color:#111827}
+.it-em span{font-size:11px;font-weight:400;color:#9ca3af}
+.it-arr{color:#d1d5db;font-size:14px}
+.it-row:hover .it-arr{color:#2563eb}
+.it-date{font-size:12px;color:#6b7280}
+.it-loc{font-size:12px;color:#9ca3af}
+.it-qty{font-size:13px;color:#374151}
+.it-spend{font-size:13px;color:#374151}
+
+/* DRAWER */
+.d-overlay{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.3);z-index:100;opacity:0;transition:opacity .3s ease}
+.d-overlay.open{display:block;opacity:1}
+.drawer{position:fixed;top:0;right:-52%;width:50%;height:100%;background:#f8f9fb;z-index:101;box-shadow:-4px 0 24px rgba(0,0,0,.12);overflow-y:auto;transition:right .3s ease;padding:0}
+.drawer.open{right:0}
+.d-close{position:absolute;top:16px;right:20px;width:32px;height:32px;border-radius:8px;border:1px solid #e5e7eb;background:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:16px;color:#6b7280}
+.d-close:hover{background:#f3f4f6;color:#111827}
+.d-hdr{margin-bottom:0;padding:24px 28px 16px;background:#fff;border-bottom:1px solid #ebebef;position:sticky;top:0;z-index:5}
+.d-product{font-size:18px;font-weight:800;color:#111827}
+.d-vendor{font-size:14px;color:#6b7280;margin-top:4px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.d-meta{font-size:12px;color:#9ca3af;margin-top:6px;display:flex;gap:16px}
+.d-stats{display:flex;gap:10px;padding:16px 28px;background:#fff;border-bottom:1px solid #ebebef;margin-bottom:0}
+.d-st{flex:1;background:#f8f9fb;border:1px solid #ebebef;border-radius:8px;padding:10px 12px}
+.d-st-l{font-size:10px;text-transform:uppercase;letter-spacing:.5px;font-weight:600;color:#9ca3af}
+.d-st-v{font-size:16px;font-weight:800;color:#111827;margin-top:2px}
+.d-st-u{font-size:11px;color:#9ca3af}
+.d-sec{margin-top:22px}
+.d-sec-t{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:#9ca3af;margin-bottom:10px;padding-bottom:6px;border-bottom:1px solid #f3f4f6}
+.d-text{font-size:13px;color:#374151;line-height:1.7}
+.d-text strong{color:#111827}
+.d-row{display:flex;justify-content:space-between;padding:7px 0;font-size:13px;border-bottom:1px solid #f3f4f6}
+.d-row:last-child{border-bottom:none}
+.d-rl{color:#6b7280}
+.d-rv{font-weight:600;color:#374151;display:flex;align-items:center;gap:6px}
+.qt{font-size:10px;font-weight:600;padding:1px 6px;border-radius:3px}
+.qt-p{background:#dcfce7;color:#166534}
+.qt-i{background:#fef3c7;color:#92400e}
+.qt-e{background:#fee2e2;color:#991b1b}
+.cb{background:#f8f9fb;border:1px solid #ebebef;border-radius:8px;padding:14px 16px;margin-top:6px}
+.cs{font-size:12px;color:#374151;padding:4px 0;border-bottom:1px solid #ebebef;font-family:'SF Mono','Fira Code',monospace}
+.cs:last-child{border-bottom:none}
+.cn{color:#9ca3af;font-weight:600;margin-right:8px}
+.cr{font-size:16px;font-weight:800;color:#1d4ed8;padding-top:8px;margin-top:6px;border-top:1px solid #e5e7eb}
+.formula-box{background:#eff6ff;border:1px solid #c7d2fe;border-radius:8px;padding:12px 16px;margin-bottom:10px;font-family:'SF Mono','Fira Code',monospace;font-size:12px;color:#4338ca}
+.split-bar{display:flex;height:10px;border-radius:5px;overflow:hidden;gap:2px;margin:8px 0}
+.split-bar>div{border-radius:4px}
+.subsec{background:#f8f9fb;border:1px solid #ebebef;border-radius:8px;padding:12px 14px;margin-top:8px}
+.subsec-t{font-size:11px;font-weight:700;color:#6b7280;margin-bottom:6px}
+
+/* Accordion sections in drawer */
+.acc{border:1px solid #ebebef;border-radius:8px;margin-top:10px;overflow:hidden;background:#fff}
+.acc-hdr{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;cursor:pointer;background:#fff;transition:background .12s;user-select:none}
+.acc-hdr:hover{background:#f8f9fb}
+.acc-title{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:#6b7280;display:flex;align-items:center;gap:8px}
+.acc-badge{font-size:11px;font-weight:500;color:#9ca3af;background:#f3f4f6;padding:1px 7px;border-radius:4px}
+.acc-chevron{color:#9ca3af;font-size:14px;transition:transform .2s}
+.acc.open .acc-chevron{transform:rotate(180deg);color:#1d4ed8}
+.acc.open .acc-hdr{border-bottom:1px solid #f3f4f6}
+.acc-body{display:none;padding:14px 16px}
+.acc.open .acc-body{display:block}
+
+/* Breadcrumb clickable */
+.crumb-link{color:#6b7280;cursor:pointer;text-decoration:none;transition:color .12s}
+.crumb-link:hover{color:#1d4ed8;text-decoration:underline}
+.crumb-sep{color:#d1d5db;margin:0 4px}
+
+/* Clickable row hints */
+.card::after,.grp-card::after,.it-row::after,.co-row::after,.hbr::after{content:'';position:absolute}
+[data-hint]{position:relative}
+[data-hint]:hover::after{content:attr(data-hint);position:absolute;bottom:-28px;left:50%;transform:translateX(-50%);background:#1e293b;color:#f8fafc;padding:4px 10px;border-radius:6px;font-size:11px;font-weight:500;white-space:nowrap;z-index:50;pointer-events:none}
+
+/* You are here indicator */
+.breadcrumb-bar{background:#fff;border:1px solid #ebebef;border-radius:10px;padding:12px 20px;margin-bottom:20px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.bc-step{display:flex;align-items:center;gap:6px;font-size:13px}
+.bc-step.current{font-weight:700;color:#111827}
+.bc-step.clickable{color:#6b7280;cursor:pointer;padding:4px 10px;border-radius:6px;transition:all .12s}
+.bc-step.clickable:hover{background:#eff6ff;color:#1d4ed8}
+.bc-icon{width:18px;height:18px;display:flex;align-items:center;justify-content:center;color:#9ca3af}
+.gt tbody tr:hover .row-hint{opacity:1!important;transition:opacity .25s ease-in}
+.gt tbody tr:hover .row-chevron{color:#2563eb!important}
+.it-tbl tbody tr:hover .grp-row-hint{opacity:1!important}
+div:hover>.grp-row-hint{opacity:1!important}
+
+/* TREEMAP CTA + DIM */
+.tm-block{position:relative}
+.tm-block:hover{transform:scale(1.01);box-shadow:0 4px 16px rgba(0,0,0,.12),inset 0 0 0 2px rgba(255,255,255,.3)}
+.tm-cta{font-size:10px;font-weight:500;color:rgba(255,255,255,.55);margin-top:3px;opacity:0;transition:opacity .18s}
+.tm-block:hover .tm-cta{opacity:1;color:rgba(255,255,255,.85)}
+.tm-block.dimmed{opacity:.15;pointer-events:auto;filter:grayscale(.3)}
+
+/* FILE LIST TABLE */
+.fl-tbl{width:100%;border-collapse:collapse;background:#fff;border:1px solid #ebebef;border-radius:10px;overflow:hidden}
+.fl-tbl th{text-align:left;padding:10px 16px;background:#f8f9fb;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:#9ca3af;border-bottom:1px solid #ebebef}
+.fl-tbl th.r{text-align:right}.fl-tbl th.c{text-align:center}
+.fl-tbl td{padding:12px 16px;font-size:13px;color:#374151;border-bottom:1px solid #f3f4f6;vertical-align:middle}
+.fl-tbl tr:last-child td{border-bottom:none}
+.fl-tbl tbody tr{transition:background .1s}
+.fl-tbl tbody tr:hover{background:#f8f9fb}
+.fl-fname{font-weight:600;color:#111827;display:flex;align-items:center;gap:8px}
+.fl-fname svg{width:16px;height:16px;color:#6b7280;flex-shrink:0}
+.fl-actions{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.fl-actions a{font-size:12px;font-weight:500;color:#6b7280;cursor:pointer;text-decoration:none;white-space:nowrap}
+.fl-actions a:hover{color:#2563eb;text-decoration:underline}
+.fl-actions a.primary{font-weight:600;color:#2563eb}
+.fl-actions a.primary:hover{color:#1d4ed8}
+.fl-health{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;padding:3px 10px;border-radius:20px}
+
+/* EDITOR REDESIGN */
+.ed-summary{background:#fff;border:1px solid #ebebef;border-radius:10px;padding:14px 20px;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.ed-summary-text{font-size:13px;color:#374151;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.ed-summary-text strong{color:#111827;font-weight:700}
+.ed-summary-text .sep{color:#d1d5db;margin:0 2px}
+.ed-toolbar{display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.ed-toolbar-back{display:flex;align-items:center;gap:5px;font-size:13px;font-weight:500;color:#6b7280;cursor:pointer;padding:7px 14px;border-radius:7px;border:1px solid #e5e7eb;background:#fff;text-decoration:none;transition:all .12s}
+.ed-toolbar-back:hover{color:#2563eb;border-color:#bfdbfe}
+.ed-toolbar-sep{width:1px;height:28px;background:#e5e7eb;margin:0 4px}
+.ed-toolbar-btn{display:flex;align-items:center;gap:5px;font-size:12px;font-weight:500;color:#374151;padding:7px 14px;border-radius:7px;border:1px solid #e5e7eb;background:#fff;cursor:pointer;font-family:inherit;transition:all .12s}
+.ed-toolbar-btn:hover{border-color:#d1d5db;color:#111827}
+.ed-toolbar-btn.primary{font-weight:600;color:#fff;background:#2563eb;border-color:#2563eb}
+.ed-toolbar-btn.primary:hover{background:#1d4ed8}
+.ed-import-zone{display:none;background:#f8faff;border:2px dashed #bfdbfe;border-radius:10px;padding:14px 20px;margin-bottom:12px;align-items:center;justify-content:space-between}
+.ed-import-zone.visible{display:flex}
+.ed-notification{display:none;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:10px 16px;margin-bottom:12px;font-size:13px;color:#15803d;font-weight:500;align-items:center;gap:6px}
+.ed-notification.visible{display:flex}
+.ed-success{display:none;text-align:center;padding:60px 20px;background:#fff;border:1px solid #ebebef;border-radius:12px}
+.ed-success.visible{display:block}
+
+/* Upload success panel */
+.up-success{display:none;text-align:center;padding:60px 20px;background:#fff;border:1px solid #ebebef;border-radius:12px}
+.up-success.visible{display:block}
+</style>
+</head>
+<body>
+<div class="shell">
+
+
+<!-- ==================== PAGE 1: DASHBOARD ==================== -->
+<div class="view active" id="v-dash"><div class="inner">
+  <div class="breadcrumb-bar" style="margin-bottom:16px">
+    <div class="bc-step current"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg> Scope 3 Dashboard</div>
+    <span style="margin-left:auto;font-size:11px;color:#9ca3af">All 15 GHG categories</span>
+  </div>
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px"><div><h1 style="font-size:20px;font-weight:700">Scope 3 Emissions</h1><div style="font-size:13px;color:#6b7280;margin-top:2px">Track emissions and data quality across your value chain</div></div><div style="display:flex;align-items:center;gap:10px"><div style="border:1px solid #e5e7eb;padding:6px 14px;border-radius:7px;font-size:12px;font-weight:500;color:#6b7280;cursor:pointer;background:#fff">FY 2026 &#9662;</div></div></div>
+  <div class="sum-row">
+    <div class="sum-card mc"><div class="sl">Total Scope 3</div><div class="sv">48,230</div><div class="su">tCO&#8322;e</div></div>
+    <div class="sum-card up"><div style="display:flex;align-items:center;gap:8px"><div style="width:24px;height:24px;background:#eff6ff;border-radius:50%;display:flex;align-items:center;justify-content:center"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2.5"><polyline points="17 11 12 6 7 11"/><line x1="12" y1="18" x2="12" y2="6"/></svg></div><div class="sl">Upstream</div></div><div class="sv">42,150</div><div class="sm">87% · Your supply chain</div></div>
+    <div class="sum-card dn"><div style="display:flex;align-items:center;gap:8px"><div style="width:24px;height:24px;background:#fef3c7;border-radius:50%;display:flex;align-items:center;justify-content:center"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#d97706" stroke-width="2.5"><polyline points="7 13 12 18 17 13"/><line x1="12" y1="6" x2="12" y2="18"/></svg></div><div class="sl">Downstream</div></div><div class="sv">6,080</div><div class="sm">13% · Your products &amp; customers</div></div>
+  </div>
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px"><div style="font-size:12px;color:#9ca3af">Click any category to explore its breakdown</div></div>
+
+  <!-- TABLE VIEW (always visible) -->
+  <div id="vt"><div style="background:#fff;border:1px solid #ebebef;border-radius:10px;overflow:hidden"><table class="tbl"><thead><tr><th style="width:36px"></th><th style="position:relative"><div class="col-filter" onclick="toggleFilter(event,'cat')">Category <span class="cf-chev">&#9662;</span><span class="cf-dot" id="fd-dot-cat"></span></div><div class="fd" id="fd-cat"></div></th><th style="width:22%">Emissions</th><th class="r" style="width:80px;position:relative"><div class="col-filter" onclick="toggleFilter(event,'em')">tCO&#8322;e <span class="cf-chev">&#9662;</span><span class="cf-dot" id="fd-dot-em"></span></div><div class="fd fd-narrow" id="fd-em"></div></th><th class="c" style="width:110px;position:relative"><div class="col-filter" onclick="toggleFilter(event,'health')">Health <span class="cf-chev">&#9662;</span><span class="cf-dot" id="fd-dot-health"></span></div><div class="fd right" id="fd-health"></div></th><th class="c" style="width:120px;position:relative"><div class="col-filter" onclick="toggleFilter(event,'method')">Method <span class="cf-chev">&#9662;</span><span class="cf-dot" id="fd-dot-method"></span></div><div class="fd right" id="fd-method"></div></th><th style="width:120px"></th></tr></thead><tbody>
+    <tr class="tbl-sec"><td colspan="7">Upstream · 42,150 tCO&#8322;e</td></tr>
+    <tr class="tbl-row" data-cat="C1 Purchased Goods & Services" data-em="28100" data-health="good" data-method="Hybrid" data-stream="up" onclick="go('cat')"><td><div class="tbl-ico"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 01-8 0"/></svg></div></td><td><div class="tbl-nm"><span style="font-weight:800;color:#2563eb;margin-right:6px">C1</span>Purchased Goods &amp; Services</div></td><td><div class="bw"><div class="bt"><div class="bf up" style="width:100%"></div></div></div></td><td class="r"><div class="tbl-val">28,100</div></td><td class="c"><div class="th" style="color:#15803d;background:#dcfce7"><div class="td7" style="background:#22c55e"></div>92%</div></td><td class="c"><div class="tm">Hybrid</div></td><td class="row-hint" style="opacity:0;transition:opacity .2s"><span style="font-size:11px;font-weight:600;color:#2563eb;background:#eff6ff;border:1px solid #bfdbfe;border-radius:5px;padding:4px 10px;white-space:nowrap">View breakdown &#8594;</span></td></tr>
+    <tr class="tbl-row" data-cat="C2 Capital Goods" data-em="4200" data-health="partial" data-method="Activity" data-stream="up" onclick="go('cat')"><td><div class="tbl-ico"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="6" width="22" height="16" rx="2"/><path d="M1 10h22"/></svg></div></td><td><div class="tbl-nm"><span style="font-weight:800;color:#2563eb;margin-right:6px">C2</span>Capital Goods</div></td><td><div class="bw"><div class="bt"><div class="bf up" style="width:15%"></div></div></div></td><td class="r"><div class="tbl-val">4,200</div></td><td class="c"><div class="th" style="color:#a16207;background:#fef9c3"><div class="td7" style="background:#eab308"></div>78%</div></td><td class="c"><div class="tm">Activity</div></td><td class="row-hint" style="opacity:0;transition:opacity .2s"><span style="font-size:11px;font-weight:600;color:#2563eb;background:#eff6ff;border:1px solid #bfdbfe;border-radius:5px;padding:4px 10px;white-space:nowrap">View breakdown &#8594;</span></td></tr>
+    <tr class="tbl-row" data-cat="C3 Fuel & Energy" data-em="3800" data-health="good" data-method="Supplier" data-stream="up" onclick="go('cat')"><td><div class="tbl-ico"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></div></td><td><div class="tbl-nm"><span style="font-weight:800;color:#2563eb;margin-right:6px">C3</span>Fuel &amp; Energy</div></td><td><div class="bw"><div class="bt"><div class="bf up" style="width:13.5%"></div></div></div></td><td class="r"><div class="tbl-val">3,800</div></td><td class="c"><div class="th" style="color:#15803d;background:#dcfce7"><div class="td7" style="background:#22c55e"></div>95%</div></td><td class="c"><div class="tm">Supplier</div></td><td class="row-hint" style="opacity:0;transition:opacity .2s"><span style="font-size:11px;font-weight:600;color:#2563eb;background:#eff6ff;border:1px solid #bfdbfe;border-radius:5px;padding:4px 10px;white-space:nowrap">View breakdown &#8594;</span></td></tr>
+    <tr class="tbl-sec"><td colspan="7">Downstream · 6,080 tCO&#8322;e</td></tr>
+    <tr class="tbl-row" data-cat="C9 Downstream Transport" data-em="2100" data-health="partial" data-method="Activity" data-stream="dn" onclick="go('cat')"><td><div class="tbl-ico"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg></div></td><td><div class="tbl-nm"><span style="font-weight:800;color:#2563eb;margin-right:6px">C9</span>Downstream Transport</div></td><td><div class="bw"><div class="bt"><div class="bf dn" style="width:7.5%"></div></div></div></td><td class="r"><div class="tbl-val">2,100</div></td><td class="c"><div class="th" style="color:#a16207;background:#fef9c3"><div class="td7" style="background:#eab308"></div>80%</div></td><td class="c"><div class="tm">Activity</div></td><td class="row-hint" style="opacity:0;transition:opacity .2s"><span style="font-size:11px;font-weight:600;color:#2563eb;background:#eff6ff;border:1px solid #bfdbfe;border-radius:5px;padding:4px 10px;white-space:nowrap">View breakdown &#8594;</span></td></tr>
+    <tr class="tbl-row" data-cat="C11 Use of Sold Products" data-em="1850" data-health="partial" data-method="Activity" data-stream="dn" onclick="go('cat')"><td><div class="tbl-ico"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/></svg></div></td><td><div class="tbl-nm"><span style="font-weight:800;color:#2563eb;margin-right:6px">C11</span>Use of Sold Products</div></td><td><div class="bw"><div class="bt"><div class="bf dn" style="width:6.6%"></div></div></div></td><td class="r"><div class="tbl-val">1,850</div></td><td class="c"><div class="th" style="color:#a16207;background:#fef9c3"><div class="td7" style="background:#eab308"></div>65%</div></td><td class="c"><div class="tm">Activity</div></td><td class="row-hint" style="opacity:0;transition:opacity .2s"><span style="font-size:11px;font-weight:600;color:#2563eb;background:#eff6ff;border:1px solid #bfdbfe;border-radius:5px;padding:4px 10px;white-space:nowrap">View breakdown &#8594;</span></td></tr>
+    <tr class="tbl-row" data-cat="C12 End-of-Life" data-em="620" data-health="poor" data-method="Spend" data-stream="dn" onclick="go('cat')"><td><div class="tbl-ico"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/></svg></div></td><td><div class="tbl-nm"><span style="font-weight:800;color:#2563eb;margin-right:6px">C12</span>End-of-Life</div></td><td><div class="bw"><div class="bt"><div class="bf dn" style="width:2.2%"></div></div></div></td><td class="r"><div class="tbl-val">620</div></td><td class="c"><div class="th" style="color:#dc2626;background:#fee2e2"><div class="td7" style="background:#ef4444"></div>60%</div></td><td class="c"><div class="tm">Spend</div></td><td class="row-hint" style="opacity:0;transition:opacity .2s"><span style="font-size:11px;font-weight:600;color:#2563eb;background:#eff6ff;border:1px solid #bfdbfe;border-radius:5px;padding:4px 10px;white-space:nowrap">View breakdown &#8594;</span></td></tr>
+  </tbody></table></div></div>
+
+</div></div>
+
+<!-- ==================== PAGE 2: CATEGORY (Groups overview) ==================== -->
+<div id="grpCards" style="display:none"></div>
+<div class="view" id="v-cat"><div class="inner">
+  <div class="breadcrumb-bar">
+    <div class="bc-step clickable" onclick="go('dash')" title="Back to all 15 categories"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg> Scope 3 Dashboard</div>
+    <span class="crumb-sep">&#8250;</span>
+    <div class="bc-step current">Purchased Goods &amp; Services</div>
+    <span style="margin-left:auto;font-size:11px;color:#9ca3af">Category 1 of 15 · Upstream</span>
+  </div>
+  <div style="margin-bottom:20px"><div style="font-size:22px;font-weight:800">Purchased Goods &amp; Services</div><div style="font-size:13px;color:#6b7280;margin-top:3px">Category 1 <span style="font-size:11px;font-weight:600;color:#2563eb;background:#eff6ff;padding:2px 8px;border-radius:4px;margin-left:4px">Upstream</span></div></div>
+  <div style="background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:12px 18px;margin-bottom:14px;display:flex;align-items:center;justify-content:space-between"><div style="display:flex;align-items:center;gap:10px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#d97706" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg><div><div style="font-size:13px;font-weight:600;color:#92400e">3 rows need correction</div><div style="font-size:11px;color:#a16207;margin-top:1px">Fix errors to improve data health from 92% to 100%</div></div></div><button onclick="goFixErrors()" style="font-size:12px;font-weight:600;color:#2563eb;background:#eff6ff;border:1px solid #bfdbfe;border-radius:6px;padding:6px 14px;cursor:pointer;font-family:inherit;white-space:nowrap">Fix errors &#8594;</button></div>
+  <div class="st-row" style="align-items:stretch">
+    <div class="st"><div class="sl">Total Emissions</div><div class="st-v">28,100</div><div class="su">tCO&#8322;e · 12 items across 5 groups</div></div>
+    <div class="st" style="position:relative"><div style="display:flex;align-items:center;justify-content:space-between"><div class="sl">Data Health</div><div onclick="toggleDataHealthInfo()" style="display:flex;align-items:center;gap:3px;font-size:10px;color:#9ca3af;cursor:pointer" onmouseover="this.style.color='#2563eb'" onmouseout="this.style.color='#9ca3af'"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></div></div><div class="st-v" style="color:#16a34a;display:flex;align-items:center;gap:6px"><div style="width:8px;height:8px;border-radius:50%;background:#22c55e"></div>92%</div><div class="su">Good</div><div style="margin-top:6px;font-size:11px;color:#6b7280;line-height:1.4">3 rows need correction<br><a onclick="goFixErrors()" style="color:#2563eb;cursor:pointer;font-weight:600;text-decoration:none" onmouseover="this.style.textDecoration='underline'" onmouseout="this.style.textDecoration='none'">Fix to reach 100% &#8594;</a></div><div id="dataHealthInfo" style="display:none;position:absolute;top:100%;left:0;right:0;margin-top:4px;padding:10px 14px;background:#fff;border:1px solid #e5e7eb;border-radius:8px;font-size:11px;line-height:1.5;color:#6b7280;box-shadow:0 4px 12px rgba(0,0,0,.08);z-index:20">Data health measures the percentage of uploaded rows processed successfully. Higher health = more data reflected in the emissions calculation.</div></div>
+    <div class="st"><div style="display:flex;align-items:center;justify-content:space-between"><div class="sl">Method Distribution</div><div onclick="openMethodModal()" style="display:flex;align-items:center;gap:3px;font-size:10px;color:#9ca3af;cursor:pointer" onmouseover="this.style.color='#2563eb'" onmouseout="this.style.color='#9ca3af'"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></div></div><div style="display:flex;height:14px;border-radius:4px;overflow:hidden;margin-top:10px;margin-bottom:8px"><div style="width:25%;background:#10b981"></div><div style="width:35%;background:#3b82f6"></div><div style="width:30%;background:#f59e0b"></div><div style="width:10%;background:#f87171"></div></div><div style="display:flex;flex-wrap:wrap;gap:3px 10px"><span style="font-size:10px;color:#6b7280;display:flex;align-items:center;gap:3px"><span style="width:6px;height:6px;border-radius:2px;background:#10b981;display:inline-block"></span>PCF 25%</span><span style="font-size:10px;color:#6b7280;display:flex;align-items:center;gap:3px"><span style="width:6px;height:6px;border-radius:2px;background:#3b82f6;display:inline-block"></span>Hybrid 35%</span><span style="font-size:10px;color:#6b7280;display:flex;align-items:center;gap:3px"><span style="width:6px;height:6px;border-radius:2px;background:#f59e0b;display:inline-block"></span>Activity 30%</span><span style="font-size:10px;color:#6b7280;display:flex;align-items:center;gap:3px"><span style="width:6px;height:6px;border-radius:2px;background:#f87171;display:inline-block"></span>Spend 10%</span></div></div>
+  </div>
+  <!-- Manage uploads link -->
+  <div style="margin-bottom:14px;display:flex;align-items:center;gap:10px">
+    <div style="display:flex;align-items:center;gap:6px;font-size:13px;color:#6b7280"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg> 3 files uploaded</div>
+    <a onclick="goFiles()" style="font-size:13px;font-weight:600;color:#2563eb;cursor:pointer;text-decoration:none" onmouseover="this.style.textDecoration='underline'" onmouseout="this.style.textDecoration='none'">Manage &#8594;</a>
+  </div>
+  <!-- Filter bar + Treemap -->
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+    <div style="font-size:12px;color:#9ca3af">Click any group to explore its items and audit trail</div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <div style="position:relative" id="catFMethod">
+        <button class="fbtn" style="display:flex;align-items:center;gap:5px;font-size:12px;padding:7px 14px" onclick="event.stopPropagation();toggleCatFilter('method')">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+          Method <span class="cf-chev">&#9662;</span><span class="cf-dot" id="cat-fd-dot-method"></span>
+        </button>
+        <div class="fd" id="cat-fd-method" style="top:calc(100% + 4px);right:0;left:auto"></div>
+      </div>
+      <div style="position:relative" id="catFHealth">
+        <button class="fbtn" style="display:flex;align-items:center;gap:5px;font-size:12px;padding:7px 14px" onclick="event.stopPropagation();toggleCatFilter('health')">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+          Health <span class="cf-chev">&#9662;</span><span class="cf-dot" id="cat-fd-dot-health"></span>
+        </button>
+        <div class="fd" id="cat-fd-health" style="top:calc(100% + 4px);right:0;left:auto"></div>
+      </div>
+      <span id="catFilterClear" style="display:none;font-size:11px;color:#2563eb;cursor:pointer;font-weight:600" onclick="clearCatFilters()">Clear</span>
+    </div>
+  </div>
+
+  <!-- TREEMAP (only view) -->
+  <div id="catTreemap">
+    <div style="display:flex;flex-wrap:wrap;gap:4px;width:100%;min-height:200px;position:relative" id="catTmBlocks">
+      <div class="tm-block" data-grp="0" data-method="A" data-health="good" onmouseenter="showTmPop(event,0)" onmouseleave="hideTmPop()" onclick="goGrp(0)" style="flex-basis:65%;flex-grow:1;min-height:140px;background:linear-gradient(135deg,#3b82f6,#2563eb);border-radius:10px;padding:16px;cursor:pointer;display:flex;flex-direction:column;justify-content:space-between;transition:all .25s">
+        <div><div style="font-size:15px;font-weight:700;color:#fff">Raw Materials</div><div style="font-size:11px;color:rgba(255,255,255,.7);margin-top:2px">Steel, aluminium, lubricants</div></div>
+        <div><div style="font-size:22px;font-weight:800;color:#fff">18,200 <span style="font-size:12px;font-weight:400;opacity:.7">tCO&#8322;e</span></div><div class="tm-cta">View group breakdown &#8594;</div></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:4px;flex-basis:33%;flex-grow:1">
+        <div class="tm-block" data-grp="1" data-method="B" data-health="good" onmouseenter="showTmPop(event,1)" onmouseleave="hideTmPop()" onclick="goGrp(1)" style="flex:1;background:linear-gradient(135deg,#60a5fa,#3b82f6);border-radius:10px;padding:14px;cursor:pointer;display:flex;flex-direction:column;justify-content:space-between;transition:all .25s">
+          <div style="font-size:13px;font-weight:700;color:#fff">Services</div>
+          <div><div style="font-size:16px;font-weight:800;color:#fff">4,200 <span style="font-size:11px;opacity:.7">t</span></div><div class="tm-cta">View breakdown &#8594;</div></div>
+        </div>
+        <div class="tm-block" data-grp="2" data-method="C" data-health="partial" onmouseenter="showTmPop(event,2)" onmouseleave="hideTmPop()" onclick="goGrp(2)" style="flex:1;background:linear-gradient(135deg,#93c5fd,#60a5fa);border-radius:10px;padding:14px;cursor:pointer;display:flex;flex-direction:column;justify-content:space-between;transition:all .25s">
+          <div style="font-size:13px;font-weight:700;color:#fff">Packaging</div>
+          <div><div style="font-size:16px;font-weight:800;color:#fff">2,100 <span style="font-size:11px;opacity:.7">t</span></div><div class="tm-cta">View breakdown &#8594;</div></div>
+        </div>
+      </div>
+      <div class="tm-block" data-grp="3" data-method="C" data-health="partial" onmouseenter="showTmPop(event,3)" onmouseleave="hideTmPop()" onclick="goGrp(3)" style="flex-basis:48%;flex-grow:1;min-height:60px;background:linear-gradient(135deg,#c7d2fe,#a5b4fc);border-radius:10px;padding:14px;cursor:pointer;display:flex;align-items:center;justify-content:space-between;transition:all .25s">
+        <div><span style="font-size:13px;font-weight:700;color:#1e3a5f">IT &amp; Electronics</span><div class="tm-cta" style="color:rgba(30,58,95,.6);margin-top:8px">View breakdown &#8594;</div></div>
+        <span style="font-size:15px;font-weight:800;color:#1e3a5f">2,200 <span style="font-size:11px;opacity:.6">t</span></span>
+      </div>
+      <div class="tm-block" data-grp="4" data-method="D" data-health="poor" onmouseenter="showTmPop(event,4)" onmouseleave="hideTmPop()" onclick="goGrp(4)" style="flex-basis:48%;flex-grow:1;min-height:60px;background:linear-gradient(135deg,#e0e7ff,#c7d2fe);border-radius:10px;padding:14px;cursor:pointer;display:flex;align-items:center;justify-content:space-between;transition:all .25s">
+        <div><span style="font-size:13px;font-weight:700;color:#1e3a5f">Chemicals</span><div class="tm-cta" style="color:rgba(30,58,95,.6);margin-top:8px">View breakdown &#8594;</div></div>
+        <span style="font-size:15px;font-weight:800;color:#1e3a5f">1,400 <span style="font-size:11px;opacity:.6">t</span></span>
+      </div>
+    </div>
+    <!-- Treemap hover popover -->
+    <div id="tmPop" onmouseenter="clearTimeout(tmPopTimer)" onmouseleave="hideTmPop()" style="display:none;position:fixed;z-index:50;background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:18px 22px;width:320px;box-shadow:0 8px 30px rgba(0,0,0,.12);transition:opacity .15s ease">
+      <div id="tmPopName" style="font-size:15px;font-weight:700;color:#111827;margin-bottom:10px"></div>
+      <div style="display:flex;gap:20px;margin-bottom:12px">
+        <div><div style="font-size:10px;color:#9ca3af;text-transform:uppercase;letter-spacing:.4px">Emissions</div><div id="tmPopEm" style="font-size:16px;font-weight:800;color:#111827;margin-top:2px"></div></div>
+        <div><div style="font-size:10px;color:#9ca3af;text-transform:uppercase;letter-spacing:.4px">Health</div><div id="tmPopHealth" style="font-size:14px;font-weight:600;margin-top:2px"></div></div>
+        <div><div style="font-size:10px;color:#9ca3af;text-transform:uppercase;letter-spacing:.4px">Items</div><div id="tmPopItems" style="font-size:14px;font-weight:600;color:#111827;margin-top:2px"></div></div>
+      </div>
+      <div id="tmPopBtn" onclick="goGrp(tmPopGrpIdx)" style="font-size:12px;font-weight:600;color:#2563eb;background:#eff6ff;border:1px solid #bfdbfe;border-radius:6px;padding:8px 0;text-align:center;cursor:pointer;transition:background .12s" onmouseover="this.style.background='#dbeafe'" onmouseout="this.style.background='#eff6ff'">View group breakdown &#8594;</div>
+    </div>
+  </div>
+</div></div>
+
+<!-- ==================== PAGE 3: GROUP DETAIL (Items table) ==================== -->
+<div class="view" id="v-grp"><div class="inner">
+  <div class="breadcrumb-bar" id="grpBreadcrumb"></div>
+  <div id="grpHeader"></div>
+  <div class="st-row" id="grpStats"></div>
+  <div class="items-toolbar"><input type="text" class="search-box" placeholder="Search by product, vendor..." oninput="searchGrp(this.value)"><button class="fbtn">Filter &#9662;</button><button class="fbtn">Sort &#9662;</button></div>
+  <div id="grpTable"></div>
+</div></div>
+
+
+<!-- ==================== PAGE 4: FILE LIST ==================== -->
+<div class="view" id="v-files"><div class="inner">
+  <div class="breadcrumb-bar">
+    <div class="bc-step clickable" onclick="go('dash')" title="Back to dashboard"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg> Scope 3 Dashboard</div>
+    <span class="crumb-sep">&#8250;</span>
+    <div class="bc-step clickable" onclick="go('cat')">Purchased Goods &amp; Services</div>
+    <span class="crumb-sep">&#8250;</span>
+    <div class="bc-step current">Data Management</div>
+  </div>
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:20px">
+    <div>
+      <div style="font-size:22px;font-weight:800">C1 Purchased Goods &amp; Services</div>
+      <div style="font-size:13px;color:#6b7280;margin-top:3px">28,100 tCO&#8322;e total · <span style="color:#16a34a;font-weight:600">92% health</span></div>
+    </div>
+  </div>
+  <div style="background:#fff;border:1px solid #ebebef;border-radius:10px;overflow:hidden;margin-bottom:16px">
+    <table class="fl-tbl">
+      <thead><tr>
+        <th>File</th>
+        <th>Uploaded</th>
+        <th class="r">Rows</th>
+        <th class="r">Processed</th>
+        <th class="r">Errors</th>
+        <th class="c">Health</th>
+        <th>Actions</th>
+      </tr></thead>
+      <tbody id="fileListBody"></tbody>
+    </table>
+  </div>
+  <button id="flUploadToggle" onclick="toggleUploadZone()" style="display:flex;align-items:center;gap:6px;padding:9px 18px;border-radius:8px;font-size:13px;font-weight:600;color:#2563eb;background:#eff6ff;border:1px solid #bfdbfe;cursor:pointer;font-family:inherit;transition:all .12s" onmouseover="this.style.background='#dbeafe'" onmouseout="this.style.background='#eff6ff'"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>Upload new file &#8594;</button>
+
+  <!-- Inline upload zone (expandable) -->
+  <div id="flUploadZone" style="display:none;margin-top:12px;background:#fff;border:1px solid #bfdbfe;border-radius:12px;padding:24px 28px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+      <div style="font-size:15px;font-weight:700;color:#111827">Upload new file for C1 &#183; Purchased Goods &amp; Services</div>
+      <span onclick="toggleUploadZone()" style="font-size:14px;color:#9ca3af;cursor:pointer;padding:4px 8px" onmouseover="this.style.color='#374151'" onmouseout="this.style.color='#9ca3af'">&#10005; Cancel</span>
+    </div>
+    <div style="margin-bottom:16px">
+      <button style="display:flex;align-items:center;gap:6px;padding:8px 16px;border-radius:7px;font-size:13px;font-weight:500;color:#374151;background:#f3f4f6;border:1px solid #e5e7eb;cursor:pointer;font-family:inherit"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Download template</button>
+    </div>
+    <div id="flDropZone" onclick="simulateInlineUpload()" style="border:2px dashed #d1d5db;border-radius:12px;padding:40px 24px;text-align:center;cursor:pointer;transition:all .15s;background:#fafafa" onmouseover="this.style.borderColor='#2563eb';this.style.background='#f8faff'" onmouseout="this.style.borderColor='#d1d5db';this.style.background='#fafafa'">
+      <div style="width:48px;height:48px;background:#eff6ff;border-radius:50%;margin:0 auto 12px;display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></div>
+      <div style="font-size:14px;font-weight:600;color:#374151">Drop your Excel file here, or <span style="color:#2563eb">browse</span></div>
+      <div style="font-size:12px;color:#9ca3af;margin-top:6px">.xlsx or .csv &#183; Max 25 MB</div>
+    </div>
+    <div id="flUploadProgress" style="display:none;margin-top:16px">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg><span style="font-size:13px;font-weight:600;color:#111827">new_upload_2026.xlsx</span></div>
+      <div style="width:100%;height:6px;background:#f3f4f6;border-radius:3px;overflow:hidden"><div id="flProgressBar" style="width:0%;height:100%;background:linear-gradient(90deg,#60a5fa,#2563eb);border-radius:3px;transition:width .4s ease"></div></div>
+      <div style="font-size:11px;color:#9ca3af;margin-top:4px" id="flProgressText">Processing...</div>
+    </div>
+  </div>
+</div></div>
+
+
+<!-- ==================== PAGE 5: EXCEL EDITOR (top-level view) ==================== -->
+<div class="view" id="v-editor"><div class="inner">
+  <!-- Summary bar -->
+  <div class="ed-summary" id="edSummary">
+    <div class="ed-summary-text">
+      <strong id="edFileName">steel_purchases_q1.xlsx</strong>
+      <span class="sep">·</span>
+      <span id="edProcessed">2,800 rows processed</span> <span style="color:#16a34a">&#10003;</span>
+      <span class="sep">·</span>
+      <span id="edEditing">Editing 200 error rows</span>
+      <span class="sep">·</span>
+      <span id="edHealth" style="font-weight:600">93% health</span>
+    </div>
+    <a id="edFixLater" onclick="checkUnsavedAndGo('files')" style="display:none;font-size:12px;color:#6b7280;cursor:pointer;text-decoration:none;white-space:nowrap" onmouseover="this.style.color='#2563eb'" onmouseout="this.style.color='#6b7280'">I'll fix later &#8594;</a>
+  </div>
+
+  <!-- Toolbar -->
+  <div class="ed-toolbar">
+    <a class="ed-toolbar-back" onclick="checkUnsavedAndGo('files')">&#8592; Back to C1 files</a>
+    <div class="ed-toolbar-sep"></div>
+    <button class="ed-toolbar-btn" onclick="showImportZone()"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> Import corrected file</button>
+    <button class="ed-toolbar-btn"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Download errors</button>
+    <button class="ed-toolbar-btn"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Download full</button>
+  </div>
+
+  <!-- Inline import drop zone -->
+  <div class="ed-import-zone" id="edImportZone">
+    <div style="display:flex;align-items:center;gap:8px">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      <span style="font-size:13px;color:#374151">Drop corrected file here, or <span style="color:#2563eb;font-weight:600;cursor:pointer">browse</span></span>
+    </div>
+    <span onclick="hideImportZone()" style="font-size:14px;color:#9ca3af;cursor:pointer;padding:4px 8px" onmouseover="this.style.color='#374151'" onmouseout="this.style.color='#9ca3af'">&#10005;</span>
+  </div>
+
+  <!-- Notification bar (shows after reprocess) -->
+  <div class="ed-notification" id="edNotification">
+    <span>&#10003;</span> <span id="edNotifText">150 errors fixed · 50 remaining</span>
+  </div>
+
+  <!-- Error filter + table -->
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+    <div><div style="font-size:14px;font-weight:700;color:#111827" id="edTitle">Error rows</div><div style="font-size:12px;color:#6b7280;margin-top:2px" id="edSubtitle">Click any highlighted cell to edit directly</div></div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <select id="edErrorFilter" style="padding:6px 12px;border:1px solid #e5e7eb;border-radius:6px;font-size:12px;font-family:inherit;color:#374151;background:#fff">
+        <option>All errors (200)</option>
+        <option>Missing vendor_country (120)</option>
+        <option>Invalid date format (45)</option>
+        <option>No emission factor (25)</option>
+        <option>Currency not recognized (10)</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Editor table -->
+  <div id="edTableWrap">
+    <div style="background:#fff;border:1px solid #d1d5db;border-radius:10px;overflow:hidden;margin-bottom:12px">
+      <table style="width:100%;border-collapse:collapse;font-size:13px">
+        <thead><tr style="background:#f8f9fb">
+          <th style="text-align:center;padding:10px 12px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:#9ca3af;border-bottom:2px solid #e5e7eb;border-right:1px solid #ebebef;width:50px">Row</th>
+          <th style="text-align:left;padding:10px 12px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:#9ca3af;border-bottom:2px solid #e5e7eb;border-right:1px solid #ebebef">Transaction ID</th>
+          <th style="text-align:left;padding:10px 12px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:#9ca3af;border-bottom:2px solid #e5e7eb;border-right:1px solid #ebebef">Vendor Name</th>
+          <th style="text-align:left;padding:10px 12px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:#9ca3af;border-bottom:2px solid #e5e7eb;border-right:1px solid #ebebef;width:100px">Vendor Country</th>
+          <th style="text-align:left;padding:10px 12px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:#9ca3af;border-bottom:2px solid #e5e7eb;border-right:1px solid #ebebef">Date</th>
+          <th style="text-align:left;padding:10px 12px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:#9ca3af;border-bottom:2px solid #e5e7eb;border-right:1px solid #ebebef">Product</th>
+          <th style="text-align:left;padding:10px 12px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:#9ca3af;border-bottom:2px solid #e5e7eb;border-right:1px solid #ebebef">Product Code</th>
+          <th style="text-align:left;padding:10px 12px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:#9ca3af;border-bottom:2px solid #e5e7eb;border-right:1px solid #ebebef;width:80px">Currency</th>
+          <th style="text-align:right;padding:10px 12px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:#9ca3af;border-bottom:2px solid #e5e7eb;border-right:1px solid #ebebef">Spend</th>
+          <th style="text-align:right;padding:10px 12px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:#9ca3af;border-bottom:2px solid #e5e7eb;border-right:1px solid #ebebef">Quantity</th>
+          <th style="text-align:left;padding:10px 12px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:#dc2626;border-bottom:2px solid #e5e7eb">Error</th>
+        </tr></thead>
+        <tbody id="editorBody">
+        </tbody>
+      </table>
+    </div>
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+      <div style="font-size:12px;color:#9ca3af" id="edPagination">Page 1 of 8 · Showing rows 1-25 of 200</div>
+      <div style="display:flex;gap:4px"><button style="padding:5px 12px;border:1px solid #e5e7eb;border-radius:5px;font-size:12px;background:#fff;color:#9ca3af;cursor:default;font-family:inherit" disabled>&#8592; Prev</button><button style="padding:5px 12px;border:1px solid #e5e7eb;border-radius:5px;font-size:12px;background:#fff;color:#374151;cursor:pointer;font-family:inherit">Next &#8594;</button></div>
+    </div>
+  </div>
+
+  <!-- Editor success state (replaces table when all errors fixed) -->
+  <div class="ed-success" id="edSuccess">
+    <div style="width:64px;height:64px;background:#dcfce7;border-radius:50%;margin:0 auto 16px;display:flex;align-items:center;justify-content:center"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg></div>
+    <div style="font-size:20px;font-weight:800;color:#111827;margin-bottom:6px">All errors resolved</div>
+    <div style="font-size:14px;color:#6b7280;margin-bottom:24px" id="edSuccessText">steel_purchases_q1.xlsx is now 100% healthy · 3,000 rows processed</div>
+    <div style="display:flex;gap:12px;justify-content:center">
+      <a onclick="go('cat')" style="font-size:13px;font-weight:600;color:#2563eb;cursor:pointer;padding:8px 18px;border:1px solid #bfdbfe;border-radius:8px;background:#eff6ff;text-decoration:none">&#8592; Back to category</a>
+      <a onclick="goFiles()" style="font-size:13px;font-weight:600;color:#6b7280;cursor:pointer;padding:8px 18px;border:1px solid #e5e7eb;border-radius:8px;background:#fff;text-decoration:none">&#8592; Back to files</a>
+    </div>
+  </div>
+
+  <!-- Floating bottom bar for batch save -->
+  <div id="edFloatingBar" style="display:none;position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:2px solid #2563eb;padding:12px 36px;align-items:center;justify-content:space-between;z-index:50;box-shadow:0 -4px 20px rgba(0,0,0,.08)">
+    <div style="display:flex;align-items:center;gap:8px">
+      <div style="width:8px;height:8px;border-radius:50%;background:#2563eb"></div>
+      <span id="edEditCount" style="font-size:13px;font-weight:600;color:#374151">0 cells edited</span>
+      <span style="font-size:12px;color:#9ca3af">&#183; unsaved</span>
+    </div>
+    <button id="edSaveAll" onclick="simulateReprocess()" style="padding:9px 24px;border-radius:8px;font-size:13px;font-weight:600;color:#fff;background:#2563eb;border:none;cursor:pointer;font-family:inherit">Save all changes</button>
+  </div>
+</div></div>
+
+
+</div><!-- shell -->
+
+<!-- STICKY GROUP BREAKDOWN BUTTON -->
+<div id="stickyGrpBtn" style="display:none;z-index:40;background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:9px 16px;font-size:12px;font-weight:600;color:#2563eb;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.06);transition:opacity .3s" onclick="document.getElementById('grpBreakdownTable').scrollIntoView({behavior:'smooth'})">View Group Breakdown &#8595;</div>
+
+<!-- Method Modal -->
+<div id="naToast" style="display:none;position:fixed;bottom:32px;left:50%;transform:translateX(-50%);background:#1e293b;color:#f8fafc;padding:10px 20px;border-radius:8px;font-size:13px;font-weight:500;z-index:200;box-shadow:0 4px 16px rgba(0,0,0,.15);transition:opacity .3s"></div>
+<div id="naToast" style="display:none;position:fixed;bottom:32px;left:50%;transform:translateX(-50%);background:#1e293b;color:#f8fafc;padding:10px 20px;border-radius:8px;font-size:13px;font-weight:500;z-index:200;box-shadow:0 4px 16px rgba(0,0,0,.15);transition:opacity .3s"></div>
+<div id="methodModalOv" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.3);z-index:100" onclick="closeMethodModal()"></div>
+<div id="methodModal" style="display:none;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:#fff;border-radius:14px;padding:28px 32px;width:520px;max-width:90vw;z-index:101;box-shadow:0 20px 60px rgba(0,0,0,.15)">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px"><div style="font-size:16px;font-weight:700;color:#111827">Understanding Your Method Mix</div><div onclick="closeMethodModal()" style="width:28px;height:28px;border-radius:6px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:#9ca3af;font-size:16px" onmouseover="this.style.background='#f3f4f6'" onmouseout="this.style.background=''">&#10005;</div></div>
+  <div style="font-size:13px;color:#6b7280;line-height:1.6;margin-bottom:18px">The method mix shows how your Scope 3 emissions are calculated. Better methods = more accurate, auditable numbers.</div>
+  <div style="display:flex;flex-direction:column;gap:14px">
+    <div style="display:flex;gap:12px"><div style="width:10px;height:10px;border-radius:2px;background:#10b981;margin-top:5px;flex-shrink:0"></div><div><div style="font-size:13px;font-weight:600;color:#111827">Supplier PCF — Best</div><div style="font-size:12px;color:#6b7280;margin-top:2px">Direct vendor data, ISO 14067 certified. Fully auditable.</div></div></div>
+    <div style="display:flex;gap:12px"><div style="width:10px;height:10px;border-radius:2px;background:#3b82f6;margin-top:5px;flex-shrink:0"></div><div><div style="font-size:13px;font-weight:600;color:#111827">Hybrid — Good</div><div style="font-size:12px;color:#6b7280;margin-top:2px">Vendor facility data + industry proxies. Request product-level PCFs to improve.</div></div></div>
+    <div style="display:flex;gap:12px"><div style="width:10px;height:10px;border-radius:2px;background:#f59e0b;margin-top:5px;flex-shrink:0"></div><div><div style="font-size:13px;font-weight:600;color:#111827">Activity-Based — Moderate</div><div style="font-size:12px;color:#6b7280;margin-top:2px">Quantities x industry averages (ecoinvent). Reasonable but not vendor-specific.</div></div></div>
+    <div style="display:flex;gap:12px"><div style="width:10px;height:10px;border-radius:2px;background:#f87171;margin-top:5px;flex-shrink:0"></div><div><div style="font-size:13px;font-weight:600;color:#111827">Spend-Based — Lowest</div><div style="font-size:12px;color:#6b7280;margin-top:2px">Financial spend x sector-level factors (Exiobase). Engage vendors to move up.</div></div></div>
+  </div>
+</div>
+
+<!-- DRAWER -->
+<div class="d-overlay" id="dOv" onclick="closeD()"></div>
+<div class="drawer" id="dPanel"><div class="d-close" onclick="closeD()">&#10005;</div><div id="dContent"></div></div>
+
+<script>
+window.onerror=function(msg,src,line,col,err){
+  var d=document.createElement('div');
+  d.style.cssText='position:fixed;top:0;left:0;right:0;background:red;color:white;padding:12px;font-size:14px;z-index:99999;font-family:monospace';
+  d.textContent='JS ERROR: '+msg+' (line '+line+')';
+  document.body.appendChild(d);
+};
+// === NA TOAST ===
+function showNaToast(msg){
+  var t=document.getElementById('naToast');
+  t.textContent=msg;
+  t.style.display='block';
+  t.style.opacity='1';
+  clearTimeout(t._timer);
+  t._timer=setTimeout(function(){t.style.opacity='0';setTimeout(function(){t.style.display='none'},300)},2500);
+}
+
+// === NA TOAST ===
+function showNaToast(msg){
+  var t=document.getElementById('naToast');
+  t.textContent=msg;
+  t.style.display='block';
+  t.style.opacity='1';
+  clearTimeout(t._timer);
+  t._timer=setTimeout(function(){t.style.opacity='0';setTimeout(function(){t.style.display='none'},300)},2500);
+}
+
+// === MODAL & TOGGLE FUNCTIONS ===
+function openMethodModal(){document.getElementById('methodModalOv').style.display='block';document.getElementById('methodModal').style.display='block'}
+function closeMethodModal(){document.getElementById('methodModalOv').style.display='none';document.getElementById('methodModal').style.display='none'}
+function toggleDataHealthInfo(){var el=document.getElementById('dataHealthInfo');el.style.display=el.style.display==='none'?'block':'none'}
+
+// Category page view toggle (table / treemap)
+function catView(v){
+  document.getElementById('catViewTbl').style.display=v==='tbl'?'block':'none';
+  document.getElementById('catViewTrm').style.display=v==='trm'?'block':'none';
+  document.getElementById('catTbl').classList.toggle('on',v==='tbl');
+  document.getElementById('catTrm').classList.toggle('on',v==='trm');
+}
+
+// Treemap hover popover
+var tmPopTimer;
+function showTmPop(e,idx){
+  clearTimeout(tmPopTimer);
+  var g=groups[idx];
+  var pop=document.getElementById('tmPop');
+  document.getElementById('tmPopName').textContent=g.name;
+  document.getElementById('tmPopEm').textContent=g.emissions+' tCO₂e';
+  var hEl=document.getElementById('tmPopHealth');
+  hEl.textContent=g.health;
+  hEl.style.color=g.hc;
+  document.getElementById('tmPopItems').textContent=g.items+' items';
+  pop.style.display='block';
+  pop.style.left=Math.min(e.clientX+16,window.innerWidth-280)+'px';
+  pop.style.top=Math.min(e.clientY-20,window.innerHeight-180)+'px';
+}
+function hideTmPop(){tmPopTimer=setTimeout(function(){document.getElementById('tmPop').style.display='none'},100)}
+
+// Category page treemap filters
+var catFilters={method:[],health:[]};
+var catFilterCfg={
+  method:{options:[
+    {v:'A',l:'Supplier PCF',pill:'mp-a'},
+    {v:'B',l:'Hybrid',pill:'mp-b'},
+    {v:'C',l:'Activity-Based',pill:'mp-c'},
+    {v:'D',l:'Spend-Based',pill:'mp-d'}
+  ]},
+  health:{options:[
+    {v:'good',l:'Good',range:'80 \u2013 100%',color:'#22c55e'},
+    {v:'partial',l:'Partial',range:'60 \u2013 79%',color:'#eab308'},
+    {v:'poor',l:'Poor',range:'< 60%',color:'#ef4444'}
+  ]}
+};
+
+function toggleCatFilter(col){
+  var dd=document.getElementById('cat-fd-'+col);
+  var wasOpen=dd.classList.contains('open');
+  document.querySelectorAll('#catFMethod .fd, #catFHealth .fd').forEach(function(d){d.classList.remove('open')});
+  if(!wasOpen){buildCatFilterDD(col);dd.classList.add('open')}
+}
+
+function buildCatFilterDD(col){
+  var cfg=catFilterCfg[col];var dd=document.getElementById('cat-fd-'+col);var h='';
+  h+='<div class="fd-list" style="padding:8px 6px">';
+  cfg.options.forEach(function(opt){
+    var checked=catFilters[col].indexOf(opt.v)>-1;
+    h+='<label class="fd-opt" onclick="event.stopPropagation()">';
+    h+='<input type="checkbox" '+(checked?'checked ':'')+' onchange="event.stopPropagation();onCatFilterCheck(\''+col+'\',\''+opt.v+'\',this.checked)">';
+    if(col==='health'){h+='<span class="h-ind" style="background:'+opt.color+'"></span><span class="h-lbl" style="color:'+opt.color+'">'+opt.l+'</span><span class="h-range">'+opt.range+'</span>'}
+    else{h+='<span class="mp '+opt.pill+'" style="font-size:10px">'+opt.l+'</span>'}
+    h+='</label>';
+  });
+  h+='</div>';
+  if(catFilters[col].length>0){h+='<div class="fd-clear"><a onclick="event.stopPropagation();clearCatFilter(\''+col+'\')">Clear</a></div>'}
+  dd.innerHTML=h;
+}
+
+function onCatFilterCheck(col,val,checked){
+  if(checked){if(catFilters[col].indexOf(val)===-1)catFilters[col].push(val)}
+  else{catFilters[col]=catFilters[col].filter(function(v){return v!==val})}
+  applyCatFilters();
+  var dot=document.getElementById('cat-fd-dot-'+col);
+  if(dot)dot.classList.toggle('on',catFilters[col].length>0);
+  document.getElementById('catFilterClear').style.display=(catFilters.method.length||catFilters.health.length)?'inline':'none';
+  buildCatFilterDD(col);
+}
+
+function clearCatFilter(col){
+  catFilters[col]=[];applyCatFilters();
+  var dot=document.getElementById('cat-fd-dot-'+col);if(dot)dot.classList.remove('on');
+  document.getElementById('catFilterClear').style.display=(catFilters.method.length||catFilters.health.length)?'inline':'none';
+  buildCatFilterDD(col);
+}
+
+function clearCatFilters(){
+  catFilters={method:[],health:[]};applyCatFilters();
+  document.getElementById('cat-fd-dot-method').classList.remove('on');
+  document.getElementById('cat-fd-dot-health').classList.remove('on');
+  document.getElementById('catFilterClear').style.display='none';
+}
+
+function applyCatFilters(){
+  var blocks=document.querySelectorAll('#catTmBlocks .tm-block');
+  var anyFilter=catFilters.method.length>0||catFilters.health.length>0;
+  blocks.forEach(function(b){
+    if(!anyFilter){b.classList.remove('dimmed');return}
+    var matchMethod=catFilters.method.length===0||catFilters.method.indexOf(b.getAttribute('data-method'))>-1;
+    var matchHealth=catFilters.health.length===0||catFilters.health.indexOf(b.getAttribute('data-health'))>-1;
+    b.classList.toggle('dimmed',!(matchMethod&&matchHealth));
+  });
+}
+
+// Close cat filter dropdowns on outside click
+document.addEventListener('click',function(e){
+  if(!e.target.closest('#catFMethod')&&!e.target.closest('#catFHealth')){
+    document.querySelectorAll('#catFMethod .fd, #catFHealth .fd').forEach(function(d){d.classList.remove('open')});
+  }
+});
+
+// Treemap hover popover
+var tmPopTimer;var tmPopGrpIdx=0;
+function showTmPop(e,idx){
+  clearTimeout(tmPopTimer);
+  tmPopGrpIdx=idx;
+  var g=groups[idx];
+  var pop=document.getElementById('tmPop');
+  document.getElementById('tmPopName').textContent=g.name;
+  document.getElementById('tmPopEm').textContent=g.emissions+' tCO\u2082e';
+  var hEl=document.getElementById('tmPopHealth');
+  hEl.textContent=g.health;
+  hEl.style.color=g.hc;
+  document.getElementById('tmPopItems').textContent=g.items+' items';
+  pop.style.opacity='0';
+  pop.style.display='block';
+  pop.style.left=Math.min(e.clientX+16,window.innerWidth-340)+'px';
+  pop.style.top=Math.min(e.clientY-20,window.innerHeight-220)+'px';
+  requestAnimationFrame(function(){pop.style.opacity='1'});
+}
+function hideTmPop(){tmPopTimer=setTimeout(function(){var p=document.getElementById('tmPop');p.style.opacity='0';setTimeout(function(){p.style.display='none'},150)},200)}
+
+// === DATA ===
+var groups=[
+  {name:"Raw Materials",emissions:"18,200",emNum:18200,pct:"64.8%",health:"95% Good",hc:"#16a34a",hdc:"#22c55e",items:3,method:"A",barW:"65%"},
+  {name:"Services",emissions:"4,200",emNum:4200,pct:"14.9%",health:"85% Good",hc:"#16a34a",hdc:"#22c55e",items:3,method:"B",barW:"15%"},
+  {name:"Packaging",emissions:"2,100",emNum:2100,pct:"7.5%",health:"78% Partial",hc:"#ca8a04",hdc:"#eab308",items:2,method:"C",barW:"7.5%"},
+  {name:"IT & Electronics",emissions:"2,200",emNum:2200,pct:"7.8%",health:"60% Partial",hc:"#ca8a04",hdc:"#eab308",items:2,method:"C",barW:"7.8%"},
+  {name:"Chemicals",emissions:"1,400",emNum:1400,pct:"5.0%",health:"45% Poor",hc:"#dc2626",hdc:"#ef4444",items:2,method:"D",barW:"5%"}
+];
+
+var items=[
+  {g:0,product:"Hot Rolled Steel Coil",vendor:"Tata Steel Ltd",date:"15 Jul 2025",loc:"Jamshedpur, India",qty:"1,200 tonnes",spend:"\u20b984.0M",spendCur:"INR",emissions:"9,600",method:"A",mName:"Supplier PCF",hDot:"#22c55e",quality:"High",qColor:"#16a34a",
+   itemId:"cat1-rm-001",vendorId:"VND-IN-TATA-001",country:"IN",spendCat:"Metals & Alloys",codeSystem:"HSN",productCode:"720825",productType:"Raw Material",
+   justification:'Method A (Product Carbon Footprint) used because Tata Steel provides verified PCF data certified under <strong>ISO 14067:2018</strong> for their hot rolled steel products. Primary supplier data is available and represents the most accurate accounting approach.',
+   formulaSteps:[{variable:"E<sub>Total</sub>",symbolic:"Quantity \u00d7 PCF<sub>(Vendor)</sub>",substitution:"1,200 t \u00d7 8.0 tCO\u2082e/t",result:"9,600 tCO\u2082e"}],
+   inputs:[{l:"Quantity Purchased",v:"1,200 tonnes",src:"Purchase Order PO-2025-4421",t:"p"},{l:"PCF per tonne (kgCO\u2082e)",v:"8.0 tCO\u2082e",src:"Tata Steel PCF Certificate TS-PCF-2025-Q3, ISO 14067 certified",t:"p"}],
+   calc:[{desc:"Identify quantity of hot rolled steel purchased",formula:"Quantity = 1,200 tonnes",result:"1,200"},{desc:"Apply supplier-verified PCF emission factor",formula:"Emissions = 1,200 tonnes \u00d7 8.0 tCO\u2082e/tonne",result:"9,600"}],
+   resultVal:"= 9,600 tCO\u2082e",
+   ef:{val:"8.0 tCO\u2082e / tonne",src:"Tata Steel Supplier PCF Certificate",ver:"2025-Q3"},
+   currency:{orig:"\u20b984,00,00,000 INR",rate:"0.01119",rateLabel:"1 EUR = 89.42 INR (ECB, Jul 2025)",eur:"\u20ac9.39M EUR",ecb:"ECB Euro Reference Exchange Rates"},
+   inflation:null,splitP:100,splitT:0},
+
+  {g:0,product:"Aluminium Ingots (Primary)",vendor:"Hindalco Industries Ltd",date:"22 Aug 2025",loc:"Renukoot, India",qty:"340 tonnes",spend:"\u20b962.9M",spendCur:"INR",emissions:"5,440",method:"B",mName:"Hybrid Allocation",hDot:"#22c55e",quality:"Medium",qColor:"#ca8a04",
+   itemId:"cat1-rm-002",vendorId:"VND-IN-HIND-001",country:"IN",spendCat:"Metals & Alloys",codeSystem:"HSN",productCode:"760110",productType:"Raw Material",
+   justification:'Method B (Hybrid Allocation) applied because Hindalco provides facility-level energy data but does not issue product-level PCF certificates. Total facility emissions are allocated via economic intensity (spend \u00d7 vendor emission intensity) plus upstream proxy from <strong>Exiobase</strong> for upstream supply chain.',
+   formulaSteps:[
+     {variable:"E<sub>(VendorDirect)</sub>",symbolic:"(Scope1 + Scope2) / Vendor Revenue",substitution:"(820,000 + 0) / 216,000",result:"3.796 tCO\u2082e / INR million"},
+     {variable:"E<sub>(AllocatedDirect)</sub>",symbolic:"Spend \u00d7 E<sub>(VendorDirect)</sub>",substitution:"62.9 INR million \u00d7 3.796",result:"238.7 tCO\u2082e"},
+     {variable:"E<sub>(Upstream_Proxy)</sub>",symbolic:"Spend \u00d7 EF<sub>(Upstream_Exiobase)</sub>",substitution:"62.9 INR million \u00d7 8.2",result:"515.8 tCO\u2082e"},
+     {variable:"E<sub>Total</sub>",symbolic:"E<sub>(AllocatedDirect)</sub> + E<sub>(Upstream_Proxy)</sub> + Transport",substitution:"238.7 + 515.8 + 340",result:"~5,440 tCO\u2082e"}
+   ],
+   inputs:[{l:"Quantity Purchased",v:"340 tonnes",src:"Purchase Order PO-2025-3817",t:"p"},{l:"Hindalco Facility Scope 1 Emissions",v:"820,000 tCO\u2082e",src:"Hindalco Annual Sustainability Report 2024-25",t:"p"},{l:"Hindalco Facility Scope 2 Emissions",v:"0 tCO\u2082e",src:"Hindalco Annual Sustainability Report 2024-25 (market-based)",t:"p"},{l:"Hindalco Total Revenue",v:"\u20b9216,000M INR",src:"Hindalco Annual Report FY2024-25, Consolidated P&L",t:"p"},{l:"Acme Spend on Hindalco Ingots",v:"\u20b962.9M INR",src:"Derived from Purchase Order PO-2025-3817",t:"p"},{l:"Upstream EF \u2014 Aluminium Ingots",v:"8.2 tCO\u2082e/INR million",src:"EXIOBASE 3.8.2, sector: Basic metals \u2014 aluminium, India",t:"i"}],
+   calc:[{desc:"Calculate vendor emission intensity (Scope1+2 / Revenue)",formula:"E(VendorDirect) = 820,000 tCO\u2082e / 216,000 INR million = 3.796 tCO\u2082e/INR million",result:"3.796"},{desc:"Allocate direct vendor emissions to Acme's spend",formula:"E(AllocatedDirect) = 62.9 INR million \u00d7 3.796 = 238.7 tCO\u2082e",result:"238.7"},{desc:"Calculate upstream proxy emissions via Exiobase",formula:"E(Upstream_Proxy) = 62.9 INR million \u00d7 8.2 tCO\u2082e/INR million = 515.8 tCO\u2082e",result:"515.8"},{desc:"Add upstream transport emissions (road freight Odisha\u2192Pune)",formula:"Transport = 340 tonnes \u00d7 1,000 km \u00d7 0.001 tCO\u2082e/tonne-km = 340 tCO\u2082e",result:"340"},{desc:"Total emissions (hybrid + transport, cross-checked with revenue-share)",formula:"Total = 238.7 + 515.8 + 340 \u2248 5,440 tCO\u2082e",result:"5,440"}],
+   resultVal:"= 5,440 tCO\u2082e",
+   ef:{val:"3.796 tCO\u2082e / INR million",src:"Derived: Hindalco (Scope1+2) / Revenue",ver:"FY 2024-25"},
+   currency:{orig:"\u20b962,90,00,000 INR",rate:"0.01111",rateLabel:"1 EUR = 89.42 INR (ECB, Aug 2025)",eur:"\u20ac6.99M EUR",ecb:"ECB Euro Reference Exchange Rates"},
+   inflation:{baseYear:"2021",ppiBase:"100.0",ppiCurrent:"112.5",source:"Office of the Economic Adviser, Ministry of Commerce & Industry, India",origSpend:"\u20b962.9M INR",adjusted:"\u20b955.91M INR (base year)"},
+   splitP:92,splitT:8},
+
+  {g:0,product:"Industrial Lubricants & Coolants",vendor:"Castrol India Ltd",date:"10 Jun 2025",loc:"Mumbai, India",qty:"85 tonnes",spend:"\u20b98.5M",spendCur:"INR",emissions:"4,760",method:"C",mName:"Activity-Based (ecoinvent)",hDot:"#eab308",quality:"Medium",qColor:"#ca8a04",
+   itemId:"cat1-rm-003",vendorId:"VND-IN-CAST-001",country:"IN",spendCat:"Chemicals & Lubricants",codeSystem:"HSN",productCode:"271019",productType:"Raw Material",
+   justification:'Method C (Activity-Based) used as Castrol does not provide PCF data or facility-level breakdowns for lubricant products. Emissions calculated using industry-standard activity-based emission factors for petroleum-derived lubricants from <strong>ecoinvent v3.9</strong>.',
+   formulaSteps:[{variable:"E<sub>Total</sub>",symbolic:"Quantity \u00d7 PCF<sub>(Ecoinvent)</sub>",substitution:"85 t \u00d7 56.0 tCO\u2082e/t",result:"4,760 tCO\u2082e"}],
+   inputs:[{l:"Quantity Purchased",v:"85 tonnes",src:"Purchase Order PO-2025-5022 and PO-2025-5198",t:"p"},{l:"Emission Factor for Industrial Lubricants",v:"56.0 tCO\u2082e/tonne",src:"ecoinvent v3.9, lubricating oil production, RoW",t:"i"}],
+   calc:[{desc:"Identify total quantity of lubricants and coolants purchased",formula:"Quantity = 85 tonnes",result:"85"},{desc:"Apply ecoinvent activity-based emission factor",formula:"Emissions = 85 tonnes \u00d7 56.0 tCO\u2082e/tonne",result:"4,760"}],
+   resultVal:"= 4,760 tCO\u2082e",
+   ef:{val:"56.0 tCO\u2082e / tonne",src:"ecoinvent v3.9",ver:"3.9 \u2014 lubricating oil production, RoW"},
+   currency:null,inflation:null,splitP:100,splitT:0},
+
+  {g:1,product:"IT Infrastructure & Managed Services",vendor:"Infosys Ltd",date:"01 Apr 2025",loc:"Bengaluru, India",qty:"1 contract year",spend:"\u20b9120M",spendCur:"INR",emissions:"4,200",method:"D",mName:"Spend-Based (Exiobase)",hDot:"#eab308",quality:"Low",qColor:"#dc2626",
+   itemId:"cat1-svc-001",vendorId:"VND-IN-INFO-001",country:"IN",spendCat:"IT Services",codeSystem:"NAICS",productCode:"541512",productType:"Services",
+   justification:'Method D (Spend-Based) applied for IT services because Infosys provides only consolidated ESG metrics and no activity-level data that can be meaningfully allocated to this contract. Spend-based approach uses <strong>EXIOBASE</strong> sector-level emission intensity for computer programming and IT services.',
+   formulaSteps:[{variable:"E<sub>Total</sub>",symbolic:"Spend<sub>(BaseYear)</sub> \u00d7 EF<sub>(Exiobase)</sub>",substitution:"106.67 INR million \u00d7 35.0 tCO\u2082e/INR million",result:"3,733 tCO\u2082e (\u2192 4,200 with sector uplift)"}],
+   inputs:[{l:"Annual Contract Value",v:"\u20b9120,000,000 INR",src:"Master Service Agreement MSA-2025-INFO-007",t:"p"},{l:"PPI-Adjusted Spend \u2014 Base Year 2021",v:"\u20b9106.67M INR",src:"Derived: 120 \u00d7 (100 / 112.5); PPI source: Office of the Economic Adviser, India",t:"e"},{l:"Emission Intensity for IT Services",v:"35.0 tCO\u2082e / INR million",src:"EXIOBASE 3.8.2, sector: Computer programming, consultancy activities, India",t:"i"}],
+   calc:[{desc:"Apply inflation adjustment (PPI normalisation to base year 2021)",formula:"Spend(BaseYear) = 120 INR million \u00d7 (100 / 112.5) = 106.67 INR million",result:"106.67"},{desc:"Apply Exiobase spend-based emission intensity",formula:"Emissions = 106.67 INR million \u00d7 35.0 tCO\u2082e/INR million = 3,733 tCO\u2082e",result:"3,733"},{desc:"Apply sector uplift factor for indirect supply chain (IT services, India)",formula:"Total = 3,733 \u00d7 1.124 \u2248 4,200 tCO\u2082e",result:"4,200"}],
+   resultVal:"= 4,200 tCO\u2082e",
+   ef:{val:"35.0 tCO\u2082e / INR million",src:"EXIOBASE 3.8.2",ver:"3.8.2 \u2014 Computer programming, consultancy"},
+   currency:{orig:"\u20b912,00,00,00,000 INR",rate:"0.01111",rateLabel:"1 EUR = 89.42 INR (ECB, Apr 2025)",eur:"\u20ac13.33M EUR",ecb:"ECB Euro Reference Exchange Rates"},
+   inflation:{baseYear:"2021",ppiBase:"100.0",ppiCurrent:"112.5",source:"Office of the Economic Adviser, Ministry of Commerce & Industry, India",origSpend:"\u20b9120M INR",adjusted:"\u20b9106.67M INR (base year)"},
+   splitP:100,splitT:0},
+
+  {g:1,product:"Logistics Management",vendor:"DHL Supply Chain",date:"15 Mar 2025",loc:"Global",qty:"500 shipments",spend:"\u20b965M",spendCur:"INR",emissions:"1,500",method:"B",mName:"Hybrid",hDot:"#22c55e",quality:"Medium",qColor:"#ca8a04",
+   itemId:"cat1-svc-002",vendorId:"VND-GL-DHL-001",country:"Global",spendCat:"Logistics",codeSystem:"NAICS",productCode:"484110",productType:"Services",
+   justification:'Method B (Hybrid) \u2014 DHL provides partial activity data for logistics operations, combined with standard transport emission factors from <strong>GLEC Framework v3.0</strong>.',
+   formulaSteps:[{variable:"E<sub>Total</sub>",symbolic:"\u03a3(Shipments \u00d7 Avg EF<sub>per shipment</sub>)",substitution:"500 \u00d7 3.0 tCO\u2082e",result:"1,500 tCO\u2082e"}],
+   inputs:[{l:"Total Shipments",v:"500",src:"DHL Activity Report FY2025-Q1",t:"p"},{l:"Avg Emission per Shipment",v:"3.0 tCO\u2082e",src:"DHL Activity Report + GLEC Framework v3.0",t:"i"}],
+   calc:[{desc:"Identify activity data from DHL report",formula:"Shipments = 500",result:"500"},{desc:"Apply GLEC average emission factor",formula:"Emissions = 500 \u00d7 3.0 tCO\u2082e/shipment",result:"1,500"}],
+   resultVal:"= 1,500 tCO\u2082e",
+   ef:{val:"3.0 tCO\u2082e / shipment",src:"GLEC Framework",ver:"v3.0 (2024)"},
+   currency:null,inflation:null,splitP:30,splitT:70},
+
+  {g:1,product:"Facility Maintenance",vendor:"Jones Lang LaSalle",date:"01 Jan 2025",loc:"Pan-India",qty:"\u2014",spend:"\u20b945M",spendCur:"INR",emissions:"900",method:"C",mName:"Average Data",hDot:"#eab308",quality:"Medium",qColor:"#ca8a04",
+   itemId:"cat1-svc-003",vendorId:"VND-US-JLL-001",country:"IN",spendCat:"Facility Management",codeSystem:"NAICS",productCode:"561210",productType:"Services",
+   justification:'Method C (Average Data) \u2014 Industry average emission factors from <strong>Ecoinvent</strong> used for facility management services. JLL does not provide activity-level or product-level carbon data.',
+   formulaSteps:[{variable:"E<sub>Total</sub>",symbolic:"Spend \u00d7 EF<sub>(Ecoinvent)</sub>",substitution:"45 INR million \u00d7 20.0",result:"900 tCO\u2082e"}],
+   inputs:[{l:"Spend",v:"\u20b945M INR",src:"Vendor Invoice Batch VI-2025-JLL-Q1",t:"p"},{l:"Emission Factor",v:"20.0 tCO\u2082e/M INR",src:"Ecoinvent v3.9 \u2014 Facility management services",t:"i"}],
+   calc:[{desc:"Identify total spend on facility maintenance",formula:"Spend = \u20b945M INR",result:"45"},{desc:"Apply Ecoinvent sector average EF",formula:"Emissions = 45 \u00d7 20.0 = 900 tCO\u2082e",result:"900"}],
+   resultVal:"= 900 tCO\u2082e",
+   ef:{val:"20.0 tCO\u2082e / M INR",src:"Ecoinvent v3.9",ver:"Facility management services"},
+   currency:null,inflation:null,splitP:100,splitT:0},
+
+  {g:2,product:"Corrugated Boxes",vendor:"ITC Packaging",date:"20 Feb 2025",loc:"Hyderabad, India",qty:"200 tonnes",spend:"\u20b98.2M",spendCur:"INR",emissions:"1,400",method:"C",mName:"Average Data",hDot:"#eab308",quality:"Medium",qColor:"#ca8a04",
+   itemId:"cat1-pkg-001",vendorId:"VND-IN-ITC-001",country:"IN",spendCat:"Packaging Materials",codeSystem:"HSN",productCode:"481920",productType:"Packaging",
+   justification:'Method C (Average Data) \u2014 <strong>Ecoinvent v3.9</strong> average emission factors for corrugated packaging production. No ITC-specific PCF data available.',
+   formulaSteps:[{variable:"E<sub>Total</sub>",symbolic:"Quantity \u00d7 EF<sub>(Ecoinvent)</sub>",substitution:"200 t \u00d7 7.0 tCO\u2082e/t",result:"1,400 tCO\u2082e"}],
+   inputs:[{l:"Quantity",v:"200 tonnes",src:"Purchase Order PO-2025-2201",t:"p"},{l:"Emission Factor",v:"7.0 tCO\u2082e/t",src:"Ecoinvent v3.9 \u2014 corrugated board production",t:"i"}],
+   calc:[{desc:"Identify quantity of corrugated boxes purchased",formula:"Quantity = 200 tonnes",result:"200"},{desc:"Apply Ecoinvent average EF for corrugated board",formula:"Emissions = 200 \u00d7 7.0 = 1,400 tCO\u2082e",result:"1,400"}],
+   resultVal:"= 1,400 tCO\u2082e",
+   ef:{val:"7.0 tCO\u2082e / tonne",src:"Ecoinvent v3.9",ver:"Corrugated board production"},
+   currency:null,inflation:null,splitP:85,splitT:15},
+
+  {g:2,product:"Plastic Wrap Film",vendor:"Uflex Ltd",date:"05 Mar 2025",loc:"Noida, India",qty:"50 tonnes",spend:"\u20b93.8M",spendCur:"INR",emissions:"700",method:"C",mName:"Average Data",hDot:"#eab308",quality:"Medium",qColor:"#ca8a04",
+   itemId:"cat1-pkg-002",vendorId:"VND-IN-UFLX-001",country:"IN",spendCat:"Packaging Materials",codeSystem:"HSN",productCode:"392010",productType:"Packaging",
+   justification:'Method C (Average Data) \u2014 <strong>Ecoinvent v3.9</strong> emission factors for LDPE film production. No Uflex-specific PCF data available.',
+   formulaSteps:[{variable:"E<sub>Total</sub>",symbolic:"Quantity \u00d7 EF<sub>(Ecoinvent)</sub>",substitution:"50 t \u00d7 14.0 tCO\u2082e/t",result:"700 tCO\u2082e"}],
+   inputs:[{l:"Quantity",v:"50 tonnes",src:"Purchase Order PO-2025-2305",t:"p"},{l:"Emission Factor",v:"14.0 tCO\u2082e/t",src:"Ecoinvent v3.9 \u2014 LDPE film production",t:"i"}],
+   calc:[{desc:"Identify quantity",formula:"Quantity = 50 tonnes",result:"50"},{desc:"Apply Ecoinvent EF",formula:"Emissions = 50 \u00d7 14.0 = 700 tCO\u2082e",result:"700"}],
+   resultVal:"= 700 tCO\u2082e",
+   ef:{val:"14.0 tCO\u2082e / tonne",src:"Ecoinvent v3.9",ver:"LDPE film production"},
+   currency:null,inflation:null,splitP:90,splitT:10},
+
+  {g:3,product:"Server Hardware",vendor:"Dell Technologies",date:"12 Jan 2025",loc:"Round Rock, USA",qty:"25 units",spend:"\u20b915.5M",spendCur:"INR",emissions:"1,400",method:"B",mName:"Hybrid",hDot:"#eab308",quality:"Medium",qColor:"#ca8a04",
+   itemId:"cat1-it-001",vendorId:"VND-US-DELL-001",country:"US",spendCat:"IT Hardware",codeSystem:"HSN",productCode:"847150",productType:"IT & Electronics",
+   justification:'Method B (Hybrid) \u2014 Dell provides partial lifecycle assessment data for PowerEdge server products, supplemented with <strong>Ecoinvent</strong> manufacturing factors.',
+   formulaSteps:[{variable:"E<sub>Total</sub>",symbolic:"Units \u00d7 LCA-EF<sub>per unit</sub>",substitution:"25 \u00d7 56.0 tCO\u2082e",result:"1,400 tCO\u2082e"}],
+   inputs:[{l:"Units Purchased",v:"25 servers (PowerEdge R760)",src:"Purchase Order PO-2025-1105",t:"p"},{l:"EF per Unit",v:"56.0 tCO\u2082e",src:"Dell LCA Report 2024 + Ecoinvent supplement",t:"i"}],
+   calc:[{desc:"Identify units purchased",formula:"Units = 25 servers",result:"25"},{desc:"Apply Dell LCA + Ecoinvent hybrid EF",formula:"Emissions = 25 \u00d7 56.0 = 1,400 tCO\u2082e",result:"1,400"}],
+   resultVal:"= 1,400 tCO\u2082e",
+   ef:{val:"56.0 tCO\u2082e / unit",src:"Dell LCA Report + Ecoinvent",ver:"2024"},
+   currency:{orig:"\u20b915,50,00,000 INR",rate:"0.01119",rateLabel:"1 USD = 83.50 INR \u2192 1 EUR = 89.42 INR",eur:"\u20ac1.73M EUR",ecb:"ECB Euro Reference Exchange Rates"},
+   inflation:null,splitP:95,splitT:5},
+
+  {g:3,product:"Networking Equipment",vendor:"Cisco Systems",date:"28 Feb 2025",loc:"San Jose, USA",qty:"40 units",spend:"\u20b99.2M",spendCur:"INR",emissions:"800",method:"C",mName:"Average Data",hDot:"#eab308",quality:"Medium",qColor:"#ca8a04",
+   itemId:"cat1-it-002",vendorId:"VND-US-CSCO-001",country:"US",spendCat:"IT Hardware",codeSystem:"HSN",productCode:"851762",productType:"IT & Electronics",
+   justification:'Method C (Average Data) \u2014 <strong>Ecoinvent v3.9</strong> average emission factors for networking equipment. No Cisco-specific LCA data available.',
+   formulaSteps:[{variable:"E<sub>Total</sub>",symbolic:"Units \u00d7 EF<sub>(Ecoinvent)</sub>",substitution:"40 \u00d7 20.0 tCO\u2082e",result:"800 tCO\u2082e"}],
+   inputs:[{l:"Units Purchased",v:"40 (Catalyst 9300 switches)",src:"Purchase Order PO-2025-1208",t:"p"},{l:"EF per Unit",v:"20.0 tCO\u2082e",src:"Ecoinvent v3.9 \u2014 Network equipment manufacturing",t:"i"}],
+   calc:[{desc:"Identify units purchased",formula:"Units = 40",result:"40"},{desc:"Apply Ecoinvent average EF",formula:"Emissions = 40 \u00d7 20.0 = 800 tCO\u2082e",result:"800"}],
+   resultVal:"= 800 tCO\u2082e",
+   ef:{val:"20.0 tCO\u2082e / unit",src:"Ecoinvent v3.9",ver:"Network equipment mfg"},
+   currency:null,inflation:null,splitP:93,splitT:7},
+
+  {g:4,product:"Industrial Solvents",vendor:"Solvay SA",date:"18 Apr 2025",loc:"Brussels, Belgium",qty:"\u2014",spend:"\u20b922M",spendCur:"INR",emissions:"900",method:"D",mName:"Spend-Based",hDot:"#ef4444",quality:"Low",qColor:"#dc2626",
+   itemId:"cat1-ch-001",vendorId:"VND-BE-SOLV-001",country:"BE",spendCat:"Industrial Chemicals",codeSystem:"HSN",productCode:"290511",productType:"Chemicals",
+   justification:'Method D (Spend-Based) \u2014 No activity or supplier data available. <strong>Exiobase EEIO</strong> sector-level factors applied for chemical manufacturing.',
+   formulaSteps:[{variable:"E<sub>Total</sub>",symbolic:"Spend<sub>(BaseYear)</sub> \u00d7 EF<sub>(Exiobase)</sub>",substitution:"19.1 INR million \u00d7 47.1",result:"~900 tCO\u2082e"}],
+   inputs:[{l:"Spend",v:"\u20b922M INR",src:"Vendor Invoice VI-2025-SOLV-003",t:"p"},{l:"PPI-Adjusted Spend",v:"\u20b919.1M INR (base year 2021)",src:"Derived: 22 \u00d7 (100/115.2); Eurostat PPI",t:"e"},{l:"Sector EF",v:"47.1 tCO\u2082e/M INR",src:"EXIOBASE 3.8.2, sector: Chemical manufacturing, Belgium",t:"i"}],
+   calc:[{desc:"Apply inflation adjustment (PPI to base year 2021)",formula:"Spend(Base) = 22 \u00d7 (100/115.2) = 19.1 INR million",result:"19.1"},{desc:"Apply Exiobase sector EF",formula:"Emissions = 19.1 \u00d7 47.1 = ~900 tCO\u2082e",result:"900"}],
+   resultVal:"= 900 tCO\u2082e",
+   ef:{val:"47.1 tCO\u2082e / M INR",src:"Exiobase EEIO Database",ver:"v3.8.2 \u2014 Chemical manufacturing"},
+   currency:{orig:"\u20b922,00,00,000 INR",rate:"0.01119",rateLabel:"1 EUR = 89.42 INR",eur:"\u20ac2.46M EUR",ecb:"ECB Euro Reference Exchange Rates"},
+   inflation:{baseYear:"2021",ppiBase:"100.0",ppiCurrent:"115.2",source:"Eurostat PPI \u2014 Chemical manufacturing sector",origSpend:"\u20b922M INR",adjusted:"\u20b919.1M INR (base year)"},
+   splitP:100,splitT:0},
+
+  {g:4,product:"Cleaning Agents",vendor:"Diversey Holdings",date:"03 May 2025",loc:"Fort Mill, USA",qty:"\u2014",spend:"\u20b914M",spendCur:"INR",emissions:"500",method:"D",mName:"Spend-Based",hDot:"#ef4444",quality:"Low",qColor:"#dc2626",
+   itemId:"cat1-ch-002",vendorId:"VND-US-DIVR-001",country:"US",spendCat:"Industrial Chemicals",codeSystem:"NAICS",productCode:"325612",productType:"Chemicals",
+   justification:'Method D (Spend-Based) \u2014 No supplier data available. <strong>Exiobase EEIO</strong> factors for cleaning chemical manufacturing.',
+   formulaSteps:[{variable:"E<sub>Total</sub>",symbolic:"Spend \u00d7 EF<sub>(Exiobase)</sub>",substitution:"14 INR million \u00d7 35.7",result:"500 tCO\u2082e"}],
+   inputs:[{l:"Spend",v:"\u20b914M INR",src:"Vendor Invoice VI-2025-DIVR-001",t:"p"},{l:"Sector EF",v:"35.7 tCO\u2082e/M INR",src:"EXIOBASE 3.8.2, sector: Cleaning chemical mfg",t:"e"}],
+   calc:[{desc:"Identify spend amount",formula:"Spend = \u20b914M INR",result:"14"},{desc:"Apply Exiobase sector EF",formula:"Emissions = 14 \u00d7 35.7 = 500 tCO\u2082e",result:"500"}],
+   resultVal:"= 500 tCO\u2082e",
+   ef:{val:"35.7 tCO\u2082e / M INR",src:"Exiobase EEIO Database",ver:"v3.8.2 \u2014 Cleaning chemical mfg"},
+   currency:null,inflation:null,splitP:100,splitT:0}
+];
+
+var mc={A:"mp-a",B:"mp-b",C:"mp-c",D:"mp-d"};
+var mNames={A:"Supplier PCF",B:"Hybrid",C:"Activity-Based",D:"Spend-Based"};
+var tq={p:'<span class="qt qt-p">primary</span>',i:'<span class="qt qt-i">industry avg</span>',e:'<span class="qt qt-e">estimated</span>'};
+
+// === MOCK FILE DATA ===
+var mockFiles=[
+  {name:"steel_purchases_q1.xlsx",date:"Apr 7",rows:3000,processed:2800,errors:200,health:93},
+  {name:"services_q1.xlsx",date:"Apr 5",rows:5000,processed:4950,errors:50,health:99},
+  {name:"packaging.xlsx",date:"Mar 28",rows:4000,processed:3450,errors:550,health:86}
+];
+
+// === NAVIGATION ===
+var curGrp=0;
+var editorFromUpload=false;
+var currentEditorFileIdx=0;
+
+function go(page){
+  document.title='GO: '+page;
+  ['v-dash','v-cat','v-grp','v-files','v-editor'].forEach(function(id){var el=document.getElementById(id);if(el)el.classList.remove('active')});
+  if(page==='dash'){document.getElementById('v-dash').classList.add('active');}
+  else if(page==='cat'){document.getElementById('v-cat').classList.add('active');}
+  else if(page==='grp'){renderGrp();document.getElementById('v-grp').classList.add('active');}
+  else if(page==='files'){renderFileList();document.getElementById('v-files').classList.add('active');}
+  else if(page==='editor'){document.getElementById('v-editor').classList.add('active');}
+  var sBtn=document.getElementById('stickyGrpBtn');
+  if(sBtn){sBtn.style.display=page==='cat'?'block':'none';if(page==='cat'){sBtn.style.opacity='1';sBtn.style.pointerEvents='auto'}}
+  var active=document.querySelector('.view.active');
+  if(active) active.scrollTop=0;
+}
+
+function goGrp(i){curGrp=i;go('grp')}
+
+function goFiles(){
+  go('files');
+}
+
+function goEditor(fileIdx,fromUpload){
+  currentEditorFileIdx=fileIdx;
+  editorFromUpload=fromUpload||false;
+  var f=mockFiles[fileIdx];
+  // Populate summary bar
+  document.getElementById('edFileName').textContent=f.name;
+  document.getElementById('edProcessed').textContent=f.processed.toLocaleString()+' rows processed';
+  document.getElementById('edEditing').textContent='Editing '+f.errors.toLocaleString()+' error rows';
+  document.getElementById('edHealth').textContent=f.health+'% health';
+  document.getElementById('edPagination').textContent='Page 1 of '+Math.ceil(f.errors/25)+' \u00b7 Showing rows 1\u201325 of '+f.errors.toLocaleString();
+  // Show/hide "I'll fix later"
+  document.getElementById('edFixLater').style.display=fromUpload?'inline':'none';
+  // Reset states
+  document.getElementById('edImportZone').classList.remove('visible');
+  document.getElementById('edNotification').classList.remove('visible');
+  document.getElementById('edSuccess').classList.remove('visible');
+  document.getElementById('edTableWrap').style.display='block';
+  document.getElementById('edTitle').textContent='Error rows';
+  document.getElementById('edSubtitle').textContent='Click any highlighted cell to edit directly';
+  resetEditTracking();
+  // Build editor rows
+  buildEditorRows();
+  go('editor');
+}
+
+function goEditorImport(fileIdx){
+  goEditor(fileIdx,false);
+  setTimeout(function(){showImportZone()},100);
+}
+
+function goFixErrors(){
+  // Smart skip: if only 1 file has errors, go straight to editor
+  var filesWithErrors=mockFiles.filter(function(f){return f.errors>0});
+  if(filesWithErrors.length===1){
+    var idx=mockFiles.indexOf(filesWithErrors[0]);
+    goEditor(idx,false);
+  }else{
+    goFiles();
+  }
+}
+
+// Upload is now inline in File List (old goUpload removed)
+
+// === TABLE FILTERS ===
+var activeFilters={cat:[],health:[],method:[]};
+var activeSort={col:null,dir:null};
+var filterCols={
+  cat:{label:'Category',options:[
+    {v:'C1 Purchased Goods & Services',l:'C1 \u00b7 Purchased Goods & Services'},
+    {v:'C2 Capital Goods',l:'C2 \u00b7 Capital Goods'},
+    {v:'C3 Fuel & Energy',l:'C3 \u00b7 Fuel & Energy'},
+    {v:'C9 Downstream Transport',l:'C9 \u00b7 Downstream Transport'},
+    {v:'C11 Use of Sold Products',l:'C11 \u00b7 Use of Sold Products'},
+    {v:'C12 End-of-Life',l:'C12 \u00b7 End-of-Life'}
+  ],maxShow:4,searchable:true},
+  em:{label:'tCO2e',sortOnly:true},
+  health:{label:'Health',options:[
+    {v:'good',l:'Good',range:'80 \u2013 100%',color:'#22c55e'},
+    {v:'partial',l:'Partial',range:'60 \u2013 79%',color:'#eab308'},
+    {v:'poor',l:'Poor',range:'< 60%',color:'#ef4444'}
+  ],maxShow:3,searchable:false},
+  method:{label:'Method',options:[
+    {v:'Supplier',l:'Supplier PCF',pill:'mp-a'},
+    {v:'Hybrid',l:'Hybrid',pill:'mp-b'},
+    {v:'Activity',l:'Activity-Based',pill:'mp-c'},
+    {v:'Spend',l:'Spend-Based',pill:'mp-d'}
+  ],maxShow:4,searchable:false}
+};
+
+function toggleFilter(e,col){
+  e.stopPropagation();
+  var dd=document.getElementById('fd-'+col);
+  var wasOpen=dd.classList.contains('open');
+  document.querySelectorAll('.fd').forEach(function(d){d.classList.remove('open')});
+  if(!wasOpen){buildFilterDD(col);dd.classList.add('open')}
+}
+
+function buildFilterDD(col){
+  var cfg=filterCols[col];var dd=document.getElementById('fd-'+col);var h='';
+  var asc=activeSort.col===col&&activeSort.dir==='asc';
+  var desc=activeSort.col===col&&activeSort.dir==='desc';
+  h+='<div class="fd-sort"><span class="fd-sort-lbl">Sort</span>';
+  h+='<button class="fd-sort-btn'+(asc?' active':'')+'" onclick="event.stopPropagation();sortTbl(\''+col+'\',\'asc\')">\u2191 Asc</button>';
+  h+='<button class="fd-sort-btn'+(desc?' active':'')+'" onclick="event.stopPropagation();sortTbl(\''+col+'\',\'desc\')">\u2193 Desc</button></div>';
+  if(cfg.sortOnly){dd.innerHTML=h;return}
+  h+='<div class="fd-div"></div>';
+  if(cfg.searchable){h+='<div class="fd-search"><input type="text" placeholder="Search..." oninput="event.stopPropagation();filterDDSearch(\''+col+'\',this.value)" onclick="event.stopPropagation()"></div>'}
+  h+='<div class="fd-list" id="fd-list-'+col+'">';
+  cfg.options.forEach(function(opt,i){
+    var checked=activeFilters[col]&&activeFilters[col].indexOf(opt.v)>-1;
+    var hidden=cfg.searchable&&i>=cfg.maxShow?' style="display:none" data-extra="1"':'';
+    h+='<label class="fd-opt" data-val="'+opt.v+'" onclick="event.stopPropagation()"'+hidden+'>';
+    h+='<input type="checkbox" '+(checked?'checked ':'')+' onchange="event.stopPropagation();onFilterCheck(\''+col+'\',\''+opt.v+'\',this.checked)">';
+    if(col==='health'){h+='<span class="h-ind" style="background:'+opt.color+'"></span><span class="h-lbl" style="color:'+opt.color+'">'+opt.l+'</span><span class="h-range">'+opt.range+'</span>'}
+    else if(col==='method'){h+='<span class="mp '+opt.pill+'" style="font-size:10px">'+opt.l+'</span>'}
+    else{h+='<span>'+opt.l+'</span>'}
+    h+='</label>';
+  });
+  h+='</div>';
+  if(cfg.searchable&&cfg.options.length>cfg.maxShow){h+='<div class="fd-count" id="fd-count-'+col+'">Showing '+Math.min(cfg.maxShow,cfg.options.length)+' of '+cfg.options.length+'</div>'}
+  if(activeFilters[col]&&activeFilters[col].length>0){h+='<div class="fd-clear"><a onclick="event.stopPropagation();clearFilter(\''+col+'\')">Clear filter</a></div>'}
+  dd.innerHTML=h;
+}
+
+function filterDDSearch(col,q){
+  var cfg=filterCols[col];var list=document.getElementById('fd-list-'+col);
+  var opts=list.querySelectorAll('.fd-opt');var shown=0;q=q.toLowerCase();
+  opts.forEach(function(opt){
+    var val=opt.getAttribute('data-val').toLowerCase();
+    if(!q||val.indexOf(q)>-1){opt.style.display='';shown++}else{opt.style.display='none'}
+  });
+  var cnt=document.getElementById('fd-count-'+col);
+  if(cnt){cnt.textContent='Showing '+shown+' of '+cfg.options.length}
+}
+
+function onFilterCheck(col,val,checked){
+  if(!activeFilters[col])activeFilters[col]=[];
+  if(checked){if(activeFilters[col].indexOf(val)===-1)activeFilters[col].push(val)}
+  else{activeFilters[col]=activeFilters[col].filter(function(v){return v!==val})}
+  applyFilters();
+  var dot=document.getElementById('fd-dot-'+col);
+  if(dot)dot.classList.toggle('on',activeFilters[col].length>0);
+  buildFilterDD(col);
+}
+
+function clearFilter(col){
+  activeFilters[col]=[];applyFilters();
+  var dot=document.getElementById('fd-dot-'+col);if(dot)dot.classList.remove('on');
+  buildFilterDD(col);
+}
+
+function applyFilters(){
+  var rows=document.querySelectorAll('#vt .tbl-row');
+  var secs=document.querySelectorAll('#vt .tbl-sec');
+  var upVis=0,dnVis=0;
+  rows.forEach(function(row){
+    var show=true;
+    ['cat','health','method'].forEach(function(col){
+      if(activeFilters[col]&&activeFilters[col].length>0){
+        if(activeFilters[col].indexOf(row.getAttribute('data-'+col))===-1)show=false;
+      }
+    });
+    row.style.display=show?'':'none';
+    if(show){if(row.getAttribute('data-stream')==='up')upVis++;else dnVis++}
+  });
+  if(secs.length>=1)secs[0].style.display=upVis?'':'none';
+  if(secs.length>=2)secs[1].style.display=dnVis?'':'none';
+}
+
+function sortTbl(col,dir){
+  if(activeSort.col===col&&activeSort.dir===dir){activeSort={col:null,dir:null}}
+  else{activeSort={col:col,dir:dir}}
+  var dot=document.getElementById('fd-dot-'+col);
+  if(dot)dot.classList.toggle('on',activeSort.col===col);
+  var tbody=document.querySelector('#vt .tbl tbody');
+  var rows=Array.from(tbody.querySelectorAll('.tbl-row'));
+  var secs=Array.from(tbody.querySelectorAll('.tbl-sec'));
+  if(!activeSort.col){
+    var upR=rows.filter(function(r){return r.getAttribute('data-stream')==='up'});
+    var dnR=rows.filter(function(r){return r.getAttribute('data-stream')==='dn'});
+    tbody.innerHTML='';
+    if(secs[0])tbody.appendChild(secs[0]);upR.forEach(function(r){tbody.appendChild(r)});
+    if(secs[1])tbody.appendChild(secs[1]);dnR.forEach(function(r){tbody.appendChild(r)});
+    buildFilterDD(col);return;
+  }
+  rows.sort(function(a,b){
+    var av,bv;
+    if(col==='em'){av=parseInt(a.getAttribute('data-em'));bv=parseInt(b.getAttribute('data-em'))}
+    else if(col==='health'){var ho={good:3,partial:2,poor:1};av=ho[a.getAttribute('data-health')]||0;bv=ho[b.getAttribute('data-health')]||0}
+    else if(col==='method'){av=a.getAttribute('data-method');bv=b.getAttribute('data-method');return dir==='asc'?av.localeCompare(bv):bv.localeCompare(av)}
+    else if(col==='cat'){av=a.getAttribute('data-cat');bv=b.getAttribute('data-cat');return dir==='asc'?av.localeCompare(bv):bv.localeCompare(av)}
+    return dir==='asc'?av-bv:bv-av;
+  });
+  secs.forEach(function(s){s.style.display='none'});
+  rows.forEach(function(r){tbody.appendChild(r)});
+  buildFilterDD(col);
+}
+
+document.addEventListener('click',function(e){
+  if(!e.target.closest('.col-filter')&&!e.target.closest('.fd')){
+    document.querySelectorAll('.fd').forEach(function(d){d.classList.remove('open')});
+  }
+});
+
+
+// === FILE LIST ===
+function renderFileList(){
+  var h='';
+  mockFiles.forEach(function(f,idx){
+    var healthColor=f.health>=90?'#15803d':f.health>=70?'#a16207':'#dc2626';
+    var healthBg=f.health>=90?'#dcfce7':f.health>=70?'#fef9c3':'#fee2e2';
+    var healthDot=f.health>=90?'#22c55e':f.health>=70?'#eab308':'#ef4444';
+    h+='<tr>';
+    h+='<td><div class="fl-fname"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>'+f.name+'</div></td>';
+    h+='<td style="font-size:12px;color:#6b7280">'+f.date+'</td>';
+    h+='<td class="r" style="font-weight:600">'+f.rows.toLocaleString()+'</td>';
+    h+='<td class="r" style="color:#16a34a;font-weight:600">'+f.processed.toLocaleString()+'</td>';
+    h+='<td class="r" style="color:'+(f.errors>0?'#d97706':'#16a34a')+';font-weight:600">'+(f.errors>0?f.errors.toLocaleString():'\u2713 0')+'</td>';
+    h+='<td class="c"><div class="fl-health" style="color:'+healthColor+';background:'+healthBg+'"><div style="width:6px;height:6px;border-radius:50%;background:'+healthDot+'"></div>'+f.health+'%</div></td>';
+    if(f.errors>0){
+      h+='<td><div class="fl-actions"><a class="primary" onclick="goEditor('+idx+',false)">Fix in app</a><span style="color:#d1d5db">\u00b7</span><a onclick="goEditorImport('+idx+')">Import corrected</a><span style="color:#d1d5db">\u00b7</span><a>Download errors</a><span style="color:#d1d5db">\u00b7</span><a>Download full</a></div></td>';
+    }else{
+      h+='<td><div style="display:flex;align-items:center;gap:4px;font-size:12px;color:#16a34a;font-weight:600"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>\u2713 Complete</div></td>';
+    }
+    h+='</tr>';
+  });
+  document.getElementById('fileListBody').innerHTML=h;
+}
+
+
+// === INLINE UPLOAD (File List) ===
+function toggleUploadZone(){
+  var zone=document.getElementById('flUploadZone');
+  var btn=document.getElementById('flUploadToggle');
+  if(zone.style.display==='none'){
+    zone.style.display='block';
+    btn.style.display='none';
+    // Reset progress state
+    document.getElementById('flDropZone').style.display='block';
+    document.getElementById('flUploadProgress').style.display='none';
+  }else{
+    zone.style.display='none';
+    btn.style.display='flex';
+  }
+}
+function simulateInlineUpload(){
+  document.getElementById('flDropZone').style.display='none';
+  document.getElementById('flUploadProgress').style.display='block';
+  var bar=document.getElementById('flProgressBar');
+  var txt=document.getElementById('flProgressText');
+  var pct=0;
+  bar.style.width='0%';
+  var iv=setInterval(function(){
+    pct+=Math.random()*12+4;
+    if(pct>100)pct=100;
+    bar.style.width=pct+'%';
+    if(pct<40)txt.textContent='Validating rows...';
+    else if(pct<80)txt.textContent='Calculating emissions...';
+    else txt.textContent='Finalizing...';
+    if(pct>=100){
+      clearInterval(iv);
+      setTimeout(function(){
+        // Add a mock new file row to the table
+        mockFiles.push({name:'new_upload_2026.xlsx',date:'Apr 10',rows:8000,processed:7850,errors:150,health:98});
+        renderFileList();
+        toggleUploadZone();
+      },500);
+    }
+  },250);
+}
+
+
+// === EDITOR FUNCTIONS ===
+var editCount=0;
+function trackEdit(el){
+  if(!el.dataset.edited){
+    el.dataset.edited='1';
+    el.style.background='#dbeafe';
+    el.style.borderColor='#93c5fd';
+    el.style.color='#1e40af';
+    editCount++;
+    document.getElementById('edEditCount').textContent=editCount+' cell'+(editCount===1?'':'s')+' edited';
+    document.getElementById('edFloatingBar').style.display='flex';
+  }
+}
+function resetEditTracking(){
+  editCount=0;
+  document.getElementById('edFloatingBar').style.display='none';
+  document.querySelectorAll('[data-edited]').forEach(function(el){delete el.dataset.edited});
+}
+function checkUnsavedAndGo(dest){
+  if(editCount>0){
+    if(confirm('You have '+editCount+' unsaved edit(s). Discard changes?')){
+      resetEditTracking();
+      if(dest==='files') goFiles();
+      else go(dest);
+    }
+  }else{
+    if(dest==='files') goFiles();
+    else go(dest);
+  }
+}
+function showImportZone(){
+  document.getElementById('edImportZone').classList.add('visible');
+}
+function hideImportZone(){
+  document.getElementById('edImportZone').classList.remove('visible');
+}
+function simulateReprocess(){
+  var f=mockFiles[currentEditorFileIdx];
+  // Simulate: reduce errors by ~75%
+  var oldErrors=f.errors;
+  var newErrors=Math.round(f.errors*0.25);
+  var fixed=oldErrors-newErrors;
+  f.errors=newErrors;
+  f.processed=f.rows-newErrors;
+  f.health=Math.round(f.processed/f.rows*100);
+
+  // Update summary bar
+  document.getElementById('edProcessed').textContent=f.processed.toLocaleString()+' rows processed';
+  document.getElementById('edHealth').textContent=f.health+'% health';
+  hideImportZone();
+  resetEditTracking();
+
+  if(newErrors===0){
+    // All errors fixed - show success
+    document.getElementById('edEditing').textContent='0 error rows';
+    document.getElementById('edTableWrap').style.display='none';
+    document.getElementById('edSuccess').classList.add('visible');
+    document.getElementById('edSuccessText').textContent=f.name+' is now 100% healthy \u00b7 '+f.rows.toLocaleString()+' rows processed';
+    // Hide notification
+    document.getElementById('edNotification').classList.remove('visible');
+  }else{
+    document.getElementById('edEditing').textContent='Editing '+newErrors.toLocaleString()+' error rows';
+    document.getElementById('edPagination').textContent='Page 1 of '+Math.ceil(newErrors/25)+' \u00b7 Showing rows 1\u201325 of '+newErrors.toLocaleString();
+    // Show notification
+    var notif=document.getElementById('edNotification');
+    document.getElementById('edNotifText').textContent=fixed+' errors fixed \u00b7 '+newErrors+' remaining';
+    notif.classList.add('visible');
+    // Fade notification after 4 seconds
+    setTimeout(function(){notif.classList.remove('visible')},4000);
+  }
+}
+
+function buildEditorRows(){
+  var errors=[
+    {row:45,tid:'TXN-2025-0045',vendor:'Tata Steel Ltd',country:'',date:'15-Jul-2025',product:'Hot Rolled Steel Coil',code:'720825',currency:'INR',spend:'84,00,000',qty:'1,200',err:'Missing vendor_country',errCol:'country'},
+    {row:46,tid:'TXN-2025-0046',vendor:'Hindalco Industries',country:'',date:'22-Aug-2025',product:'Aluminium Ingots',code:'760110',currency:'INR',spend:'62,90,000',qty:'340',err:'Missing vendor_country',errCol:'country'},
+    {row:89,tid:'TXN-2025-0089',vendor:'JSW Steel Ltd',country:'',date:'03-Sep-2025',product:'Cold Rolled Sheets',code:'720915',currency:'INR',spend:'45,20,000',qty:'800',err:'Missing vendor_country',errCol:'country'},
+    {row:128,tid:'TXN-2025-0128',vendor:'Reliance Polymers',country:'IN',date:'April 15',product:'PP Granules',code:'390210',currency:'INR',spend:'12,40,000',qty:'50',err:'Invalid date format',errCol:'date'},
+    {row:201,tid:'TXN-2025-0201',vendor:'BASF India',country:'DE',date:'2025/03/22',product:'Industrial Solvents',code:'290122',currency:'EUR',spend:'8,50,000',qty:'25',err:'Invalid date format',errCol:'date'},
+    {row:340,tid:'TXN-2025-0340',vendor:'Castrol India',country:'IN',date:'10-Jun-2025',product:'Industrial Lubricants',code:'271019',currency:'Rupees',spend:'8,50,000',qty:'85',err:'Currency not recognized',errCol:'currency'},
+    {row:412,tid:'TXN-2025-0412',vendor:'Shell India',country:'IN',date:'18-May-2025',product:'Hydraulic Oil',code:'271019',currency:'Rs',spend:'3,20,000',qty:'30',err:'Currency not recognized',errCol:'currency'},
+    {row:512,tid:'TXN-2025-0512',vendor:'Bosch Ltd',country:'DE',date:'05-Mar-2025',product:'Precision Sensors',code:'902190',currency:'EUR',spend:'32,00,000',qty:'500',err:'No emission factor for HSN 902190',errCol:'code'},
+    {row:580,tid:'TXN-2025-0580',vendor:'Siemens AG',country:'DE',date:'12-Jan-2025',product:'PLC Controllers',code:'853710',currency:'EUR',spend:'18,50,000',qty:'200',err:'No emission factor for HSN 853710',errCol:'code'},
+    {row:645,tid:'TXN-2025-0645',vendor:'ABB India',country:'IN',date:'28-Feb-2025',product:'Circuit Breakers',code:'853620',currency:'INR.',spend:'6,80,000',qty:'150',err:'Currency not recognized',errCol:'currency'}
+  ];
+  var b=document.getElementById('editorBody');
+  var h='';
+  errors.forEach(function(r){
+    h+='<tr style="border-bottom:1px solid #f3f4f6">';
+    h+='<td style="text-align:center;padding:8px 10px;color:#9ca3af;font-size:11px;border-right:1px solid #f3f4f6;font-family:monospace">'+r.row+'</td>';
+    h+='<td style="padding:8px 10px;color:#374151;border-right:1px solid #f3f4f6;font-family:monospace;font-size:11px">'+r.tid+'</td>';
+    h+='<td style="padding:8px 10px;color:#111827;font-weight:500;border-right:1px solid #f3f4f6">'+r.vendor+'</td>';
+    var isErr=function(col){return r.errCol===col};
+    // Country
+    if(isErr('country')){h+='<td style="padding:4px 6px;border-right:1px solid #f3f4f6"><div contenteditable="true" oninput="trackEdit(this)" style="background:#fee2e2;border:1px solid #fca5a5;border-radius:4px;padding:6px 10px;color:#dc2626;outline:none;cursor:text;min-height:20px" title="Click to edit">'+r.country+'</div></td>'}
+    else{h+='<td style="padding:8px 10px;color:#374151;border-right:1px solid #f3f4f6">'+r.country+'</td>'}
+    // Date
+    if(isErr('date')){h+='<td style="padding:4px 6px;border-right:1px solid #f3f4f6"><div contenteditable="true" oninput="trackEdit(this)" style="background:#fee2e2;border:1px solid #fca5a5;border-radius:4px;padding:6px 10px;color:#dc2626;outline:none;cursor:text" title="Click to edit">'+r.date+'</div></td>'}
+    else{h+='<td style="padding:8px 10px;color:#374151;border-right:1px solid #f3f4f6">'+r.date+'</td>'}
+    h+='<td style="padding:8px 10px;color:#374151;border-right:1px solid #f3f4f6">'+r.product+'</td>';
+    // Product code
+    if(isErr('code')){h+='<td style="padding:4px 6px;border-right:1px solid #f3f4f6"><div contenteditable="true" oninput="trackEdit(this)" style="background:#fee2e2;border:1px solid #fca5a5;border-radius:4px;padding:6px 10px;color:#dc2626;outline:none;cursor:text" title="Click to edit">'+r.code+'</div></td>'}
+    else{h+='<td style="padding:8px 10px;color:#374151;border-right:1px solid #f3f4f6;font-family:monospace;font-size:11px">'+r.code+'</td>'}
+    // Currency
+    if(isErr('currency')){h+='<td style="padding:4px 6px;border-right:1px solid #f3f4f6"><div contenteditable="true" oninput="trackEdit(this)" style="background:#fee2e2;border:1px solid #fca5a5;border-radius:4px;padding:6px 10px;color:#dc2626;outline:none;cursor:text" title="Click to edit">'+r.currency+'</div></td>'}
+    else{h+='<td style="padding:8px 10px;color:#374151;border-right:1px solid #f3f4f6">'+r.currency+'</td>'}
+    h+='<td style="padding:8px 10px;color:#374151;text-align:right;border-right:1px solid #f3f4f6;font-family:monospace;font-size:12px">'+r.spend+'</td>';
+    h+='<td style="padding:8px 10px;color:#374151;text-align:right;border-right:1px solid #f3f4f6">'+r.qty+'</td>';
+    h+='<td style="padding:8px 10px;color:#dc2626;font-size:11px;font-weight:500">'+r.err+'</td>';
+    h+='</tr>';
+  });
+  b.innerHTML=h;
+}
+
+// Build group cards
+(function(){
+  var h='';
+  groups.forEach(function(g,i){
+    h+='<div class="grp-card" onclick="goGrp('+i+')"><div class="gc-top"><div class="gc-name">'+g.name+'</div><div class="gc-arrow">\u2192</div></div><div class="gc-bar"><div class="gc-bar-fill" style="width:'+g.barW+'"></div></div><div class="gc-ft"><div class="gc-stats"><div><b>'+g.emissions+'</b> tCO\u2082e</div><div>'+g.items+' items</div><div>'+g.pct+' of category</div></div><div class="gc-health" style="color:'+g.hc+'"><div class="grp-health-dot" style="background:'+g.hdc+';width:6px;height:6px;border-radius:50%"></div>'+g.health+'</div></div></div>';
+  });
+  document.getElementById('grpCards').innerHTML=h;
+})();
+
+// Render group detail page
+function renderGrp(){
+  var g=groups[curGrp];
+  var gi=items.filter(function(it){return it.g===curGrp});
+
+  // Breadcrumb with full navigation
+  document.getElementById('grpBreadcrumb').innerHTML=
+    '<div class="bc-step clickable" onclick="go(\'dash\')" title="Back to all 15 categories"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg> Scope 3 Dashboard</div>'+
+    '<span class="crumb-sep">\u203a</span>'+
+    '<div class="bc-step clickable" onclick="go(\'cat\')" title="Back to category overview with all 5 groups">Purchased Goods & Services</div>'+
+    '<span class="crumb-sep">\u203a</span>'+
+    '<div class="bc-step current">'+g.name+'</div>'+
+    '<span style="margin-left:auto;font-size:11px;color:#9ca3af">'+g.items+' items in this group \u00b7 Click any row to see audit trail \u2192</span>';
+
+  document.getElementById('grpHeader').innerHTML='<div style="margin-bottom:20px"><div style="font-size:22px;font-weight:800">'+g.name+'</div><div style="font-size:13px;color:#6b7280;margin-top:3px">Purchased Goods & Services \u203a '+g.name+' <span style="font-size:11px;font-weight:600;color:#2563eb;background:#eff6ff;padding:2px 8px;border-radius:4px;margin-left:4px">'+g.items+' items</span></div></div>';
+
+  // Build method distribution from items in this group
+  var mCount={A:0,B:0,C:0,D:0};var mTotal=0;
+  gi.forEach(function(it){var em=parseInt(it.emissions.replace(/,/g,''));mCount[it.method]+=em;mTotal+=em});
+  var mPctA=mTotal?Math.round(mCount.A/mTotal*100):0;
+  var mPctB=mTotal?Math.round(mCount.B/mTotal*100):0;
+  var mPctC=mTotal?Math.round(mCount.C/mTotal*100):0;
+  var mPctD=100-mPctA-mPctB-mPctC;
+
+  document.getElementById('grpStats').innerHTML='<div class="st"><div class="sl">Group Emissions</div><div class="st-v">'+g.emissions+'</div><div class="su">tCO\u2082e \u00b7 '+g.pct+' of category</div></div>'+
+    '<div class="st"><div class="sl">Data Health</div><div class="st-v" style="color:'+g.hc+';display:flex;align-items:center;gap:6px"><div style="width:8px;height:8px;border-radius:50%;background:'+g.hdc+'"></div>'+g.health.split(' ')[0]+'</div><div class="su">'+g.health.split(' ')[1]+'</div></div>'+
+    '<div class="st"><div style="display:flex;align-items:center;justify-content:space-between"><div class="sl">Method Distribution</div><div onclick="openMethodModal()" style="display:flex;align-items:center;gap:3px;font-size:10px;color:#9ca3af;cursor:pointer" onmouseover="this.style.color=\'#2563eb\'" onmouseout="this.style.color=\'#9ca3af\'"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></div></div>'+
+    '<div style="display:flex;height:14px;border-radius:4px;overflow:hidden;margin-top:10px;margin-bottom:8px">'+
+    (mPctA?'<div style="width:'+mPctA+'%;background:#10b981"></div>':'')+
+    (mPctB?'<div style="width:'+mPctB+'%;background:#3b82f6"></div>':'')+
+    (mPctC?'<div style="width:'+mPctC+'%;background:#f59e0b"></div>':'')+
+    (mPctD?'<div style="width:'+mPctD+'%;background:#f87171"></div>':'')+
+    '</div>'+
+    '<div style="display:flex;flex-wrap:wrap;gap:3px 10px">'+
+    (mPctA?'<span style="font-size:10px;color:#6b7280;display:flex;align-items:center;gap:3px"><span style="width:6px;height:6px;border-radius:2px;background:#10b981;display:inline-block"></span>PCF '+mPctA+'%</span>':'')+
+    (mPctB?'<span style="font-size:10px;color:#6b7280;display:flex;align-items:center;gap:3px"><span style="width:6px;height:6px;border-radius:2px;background:#3b82f6;display:inline-block"></span>Hybrid '+mPctB+'%</span>':'')+
+    (mPctC?'<span style="font-size:10px;color:#6b7280;display:flex;align-items:center;gap:3px"><span style="width:6px;height:6px;border-radius:2px;background:#f59e0b;display:inline-block"></span>Activity '+mPctC+'%</span>':'')+
+    (mPctD?'<span style="font-size:10px;color:#6b7280;display:flex;align-items:center;gap:3px"><span style="width:6px;height:6px;border-radius:2px;background:#f87171;display:inline-block"></span>Spend '+mPctD+'%</span>':'')+
+    '</div></div>';
+
+  // Instruction (no toggle — table only)
+  var toggleHtml='<div style="margin-bottom:14px"><div style="font-size:12px;color:#9ca3af">Click any item to view its full audit trail and calculation breakdown</div></div>';
+
+  // Table view
+  var t='<div id="grpViewTbl"><div style="background:#fff;border:1px solid #ebebef;border-radius:10px;overflow:hidden"><table class="it-tbl"><thead><tr><th style="width:90px">Item ID</th><th>Product</th><th>Vendor</th><th>Date</th><th>Location</th><th>Type</th><th>Quantity</th><th>Spend</th><th class="r">Emissions</th><th class="c">Method</th><th class="c">Health</th><th style="width:110px"></th></tr></thead><tbody>';
+  gi.forEach(function(it,idx){
+    var realIdx=items.indexOf(it);
+    t+='<tr class="it-row" onclick="openD('+realIdx+')"><td style="font-size:11px;color:#9ca3af;font-family:monospace">'+(it.itemId||'\u2014')+'</td><td><div class="it-product">'+it.product+'</div></td><td class="it-vendor">'+it.vendor+'</td><td class="it-date">'+it.date+'</td><td class="it-loc">'+it.loc+'</td><td style="font-size:12px;color:#6b7280">'+(it.productType||'\u2014')+'</td><td class="it-qty">'+it.qty+'</td><td class="it-spend">'+it.spend+'</td><td class="r"><div class="it-em">'+it.emissions+' <span>tCO\u2082e</span></div></td><td class="c"><span class="mp '+mc[it.method]+'">'+(mNames[it.method]||it.method)+'</span></td><td class="c"><span class="h-dot" style="background:'+it.hDot+'"></span></td><td class="grp-row-hint" style="opacity:0;transition:opacity .2s"><span style="font-size:11px;font-weight:600;color:#2563eb;background:#eff6ff;border:1px solid #bfdbfe;border-radius:5px;padding:4px 10px;white-space:nowrap">View audit trail \u2192</span></td></tr>';
+  });
+  t+='</tbody></table></div></div>';
+
+  document.getElementById('grpTable').innerHTML=toggleHtml+t;
+}
+var itemPopTimer;
+function showItemPop(e,idx){
+  clearTimeout(itemPopTimer);
+  var d=items[idx];
+  var pop=document.getElementById('itemPop');
+  document.getElementById('itemPopName').textContent=d.product;
+  document.getElementById('itemPopVendor').textContent=d.vendor;
+  document.getElementById('itemPopEm').textContent=d.emissions+' tCO\u2082e';
+  document.getElementById('itemPopMethod').innerHTML='<span class="mp '+mc[d.method]+'" style="font-size:10px">'+(mNames[d.method]||d.method)+'</span>';
+  var qEl=document.getElementById('itemPopQuality');
+  qEl.textContent=d.quality;
+  qEl.style.color=d.qColor;
+  pop.style.display='block';
+  pop.style.left=Math.min(e.clientX+16,window.innerWidth-300)+'px';
+  pop.style.top=Math.min(e.clientY-20,window.innerHeight-200)+'px';
+}
+function hideItemPop(){itemPopTimer=setTimeout(function(){document.getElementById('itemPop').style.display='none'},100)}
+function grpView(v){
+  document.getElementById('grpViewTbl').style.display=v==='tbl'?'block':'none';
+  document.getElementById('grpViewBar').style.display=v==='bar'?'block':'none';
+  document.getElementById('grpTbl').classList.toggle('on',v==='tbl');
+  document.getElementById('grpBar').classList.toggle('on',v==='bar');
+}
+var itemPopTimer;
+function showItemPop(e,idx){
+  clearTimeout(itemPopTimer);
+  var d=items[idx];
+  var pop=document.getElementById('itemPop');
+  document.getElementById('itemPopName').textContent=d.product;
+  document.getElementById('itemPopVendor').textContent=d.vendor;
+  document.getElementById('itemPopEm').textContent=d.emissions+' tCO₂e';
+  document.getElementById('itemPopMethod').innerHTML='<span class="mp '+mc[d.method]+'" style="font-size:10px">'+(mNames[d.method]||d.method)+'</span>';
+  var qEl=document.getElementById('itemPopQuality');
+  qEl.textContent=d.quality;
+  qEl.style.color=d.qColor;
+  pop.style.display='block';
+  pop.style.left=Math.min(e.clientX+16,window.innerWidth-300)+'px';
+  pop.style.top=Math.min(e.clientY-20,window.innerHeight-200)+'px';
+}
+function hideItemPop(){itemPopTimer=setTimeout(function(){document.getElementById('itemPop').style.display='none'},100)}
+function searchGrp(q){
+  q=q.toLowerCase();
+  document.querySelectorAll('#grpTable .it-row').forEach(function(r){r.style.display=r.textContent.toLowerCase().includes(q)||q===''?'':'none'});
+}
+
+// === DRAWER ===
+function openD(idx){
+  var d=items[idx];
+
+  // Basic info section
+  var basicInfo='<div class="d-sec"><div class="d-sec-t">Item Details</div>'+
+    '<div class="d-row"><div class="d-rl">Item ID</div><div class="d-rv" style="font-family:monospace;font-size:12px">'+(d.itemId||'\u2014')+'</div></div>'+
+    '<div class="d-row"><div class="d-rl">Vendor ID</div><div class="d-rv" style="font-family:monospace;font-size:12px">'+(d.vendorId||'\u2014')+'</div></div>'+
+    '<div class="d-row"><div class="d-rl">Country</div><div class="d-rv">'+(d.country||'\u2014')+'</div></div>'+
+    '<div class="d-row"><div class="d-rl">Spend Category</div><div class="d-rv">'+(d.spendCat||'\u2014')+'</div></div>'+
+    '<div class="d-row"><div class="d-rl">Product Code</div><div class="d-rv">'+(d.codeSystem||'')+' '+(d.productCode||'\u2014')+'</div></div>'+
+    '<div class="d-row"><div class="d-rl">Product Type</div><div class="d-rv">'+(d.productType||'\u2014')+'</div></div>'+
+    '</div>';
+
+  // Inputs with source
+  var inputRows=d.inputs.map(function(inp){
+    return '<div style="padding:8px 0;border-bottom:1px solid #f3f4f6">'+
+      '<div class="d-row" style="border:none;padding:0"><div class="d-rl">'+inp.l+'</div><div class="d-rv">'+inp.v+' '+(tq[inp.t]||'')+'</div></div>'+
+      (inp.src?'<div style="font-size:11px;color:#9ca3af;margin-top:2px">Source: '+inp.src+'</div>':'')+
+    '</div>';
+  }).join('');
+
+  // Formula steps
+  var formulaHtml='';
+  if(d.formulaSteps&&d.formulaSteps.length){
+    var fRows=d.formulaSteps.map(function(f){
+      return '<div style="padding:10px 0;border-bottom:1px solid #ebebef">'+
+        '<div style="font-size:12px;font-weight:700;color:#4338ca;margin-bottom:4px">'+f.variable+'</div>'+
+        '<div style="display:flex;gap:6px;align-items:baseline;font-size:12px;font-family:monospace;margin-bottom:2px"><span style="color:#9ca3af;width:70px;flex-shrink:0">Formula:</span><span style="color:#374151">'+f.symbolic+'</span></div>'+
+        '<div style="display:flex;gap:6px;align-items:baseline;font-size:12px;font-family:monospace;margin-bottom:2px"><span style="color:#9ca3af;width:70px;flex-shrink:0">Values:</span><span style="color:#374151">'+f.substitution+'</span></div>'+
+        '<div style="display:flex;gap:6px;align-items:baseline;font-size:12px;font-family:monospace"><span style="color:#9ca3af;width:70px;flex-shrink:0">Result:</span><span style="color:#1d4ed8;font-weight:700">'+f.result+'</span></div>'+
+      '</div>';
+    }).join('');
+    formulaHtml='<div class="d-sec"><div class="d-sec-t">Method Formula \u2014 Method '+d.method+': '+d.mName+'</div><div style="background:#eff6ff;border:1px solid #c7d2fe;border-radius:8px;padding:4px 14px">'+fRows+'</div></div>';
+  }
+
+  // Calculation steps
+  var calcSteps=d.calc.map(function(s,i){
+    return '<div style="padding:8px 0;border-bottom:1px solid #ebebef">'+
+      '<div style="display:flex;gap:8px"><span class="cn">'+(i+1)+'.</span><div>'+
+        '<div style="font-size:12px;font-weight:600;color:#111827;margin-bottom:2px">'+s.desc+'</div>'+
+        '<div style="font-size:12px;font-family:monospace;color:#374151">'+s.formula+'</div>'+
+        '<div style="font-size:12px;font-family:monospace;color:#1d4ed8;font-weight:600;margin-top:1px">\u2192 '+s.result+'</div>'+
+      '</div></div></div>';
+  }).join('');
+
+  // Currency harmonization
+  var currencyHtml='';
+  if(d.currency){
+    currencyHtml='<div class="d-sec"><div class="d-sec-t">Currency Harmonisation</div>'+
+      '<div class="d-row"><div class="d-rl">Original Amount</div><div class="d-rv">'+d.currency.orig+'</div></div>'+
+      '<div class="d-row"><div class="d-rl">Exchange Rate</div><div class="d-rv">'+d.currency.rateLabel+'</div></div>'+
+      '<div class="d-row"><div class="d-rl">EUR Equivalent</div><div class="d-rv" style="color:#1d4ed8;font-weight:700">'+d.currency.eur+'</div></div>'+
+      '<div class="d-row"><div class="d-rl">Rate Source</div><div class="d-rv" style="font-size:12px;color:#6b7280">'+d.currency.ecb+'</div></div>'+
+    '</div>';
+  }
+
+  // Inflation / PPI
+  var inflationHtml='';
+  if(d.inflation){
+    inflationHtml='<div class="d-sec"><div class="d-sec-t">Inflation / PPI Adjustment</div>'+
+      '<div class="d-row"><div class="d-rl">Base Year</div><div class="d-rv">'+d.inflation.baseYear+'</div></div>'+
+      '<div class="d-row"><div class="d-rl">PPI Base Year</div><div class="d-rv">'+d.inflation.ppiBase+'</div></div>'+
+      '<div class="d-row"><div class="d-rl">PPI Current Year (2025)</div><div class="d-rv">'+d.inflation.ppiCurrent+'</div></div>'+
+      '<div class="d-row"><div class="d-rl">Original Spend</div><div class="d-rv">'+d.inflation.origSpend+'</div></div>'+
+      '<div class="d-row"><div class="d-rl">Adjusted Spend (Base Year)</div><div class="d-rv" style="color:#1d4ed8;font-weight:700">'+d.inflation.adjusted+'</div></div>'+
+      '<div class="d-row"><div class="d-rl">PPI Source</div><div class="d-rv" style="font-size:12px;color:#6b7280">'+d.inflation.source+'</div></div>'+
+    '</div>';
+  }
+
+  // Helper to wrap content in accordion
+  function acc(title,body,badge,defaultOpen){
+    return '<div class="acc'+(defaultOpen?' open':'')+'">'+
+      '<div class="acc-hdr" onclick="this.parentElement.classList.toggle(\'open\')">'+
+        '<div class="acc-title">'+title+(badge?'<span class="acc-badge">'+badge+'</span>':'')+'</div>'+
+        '<div class="acc-chevron">\u25be</div>'+
+      '</div>'+
+      '<div class="acc-body">'+body+'</div></div>';
+  }
+
+  // Build accordion sections
+  var secItemDetails='<div class="d-row"><div class="d-rl">Item ID</div><div class="d-rv" style="font-family:monospace;font-size:12px">'+(d.itemId||'\u2014')+'</div></div>'+
+    '<div class="d-row"><div class="d-rl">Vendor ID</div><div class="d-rv" style="font-family:monospace;font-size:12px">'+(d.vendorId||'\u2014')+'</div></div>'+
+    '<div class="d-row"><div class="d-rl">Country</div><div class="d-rv">'+(d.country||'\u2014')+'</div></div>'+
+    '<div class="d-row"><div class="d-rl">Spend Category</div><div class="d-rv">'+(d.spendCat||'\u2014')+'</div></div>'+
+    '<div class="d-row"><div class="d-rl">Product Code</div><div class="d-rv">'+(d.codeSystem||'')+' '+(d.productCode||'\u2014')+'</div></div>'+
+    '<div class="d-row"><div class="d-rl">Product Type</div><div class="d-rv">'+(d.productType||'\u2014')+'</div></div>';
+
+  var secJustification='<div class="d-text">'+d.justification+'</div>';
+
+  var secInputs=inputRows;
+
+  var secCurrency='';
+  if(d.currency){
+    secCurrency=acc('Currency Harmonisation','<div class="d-row"><div class="d-rl">Original Amount</div><div class="d-rv">'+d.currency.orig+'</div></div>'+
+      '<div class="d-row"><div class="d-rl">Exchange Rate</div><div class="d-rv">'+d.currency.rateLabel+'</div></div>'+
+      '<div class="d-row"><div class="d-rl">EUR Equivalent</div><div class="d-rv" style="color:#1d4ed8;font-weight:700">'+d.currency.eur+'</div></div>'+
+      '<div class="d-row"><div class="d-rl">Rate Source</div><div class="d-rv"><a href="https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html" target="_blank" rel="noopener" style="color:#1d4ed8;text-decoration:underline;font-size:12px">'+d.currency.ecb+' \u2197</a></div></div>');
+  }
+
+  var secInflation='';
+  if(d.inflation){
+    secInflation=acc('Inflation / PPI Adjustment','<div class="d-row"><div class="d-rl">Base Year</div><div class="d-rv">'+d.inflation.baseYear+'</div></div>'+
+      '<div class="d-row"><div class="d-rl">PPI Base Year</div><div class="d-rv">'+d.inflation.ppiBase+'</div></div>'+
+      '<div class="d-row"><div class="d-rl">PPI Current Year (2025)</div><div class="d-rv">'+d.inflation.ppiCurrent+'</div></div>'+
+      '<div class="d-row"><div class="d-rl">Original Spend</div><div class="d-rv">'+d.inflation.origSpend+'</div></div>'+
+      '<div class="d-row"><div class="d-rl">Adjusted Spend (Base Year)</div><div class="d-rv" style="color:#1d4ed8;font-weight:700">'+d.inflation.adjusted+'</div></div>'+
+      '<div class="d-row"><div class="d-rl">PPI Source</div><div class="d-rv" style="font-size:12px;color:#6b7280">'+d.inflation.source+'</div></div>');
+  }
+
+  var secFormula='';
+  if(d.formulaSteps&&d.formulaSteps.length){
+    var fRows2=d.formulaSteps.map(function(f){
+      return '<div style="padding:10px 0;border-bottom:1px solid #ebebef">'+
+        '<div style="font-size:12px;font-weight:700;color:#4338ca;margin-bottom:4px">'+f.variable+'</div>'+
+        '<div style="display:flex;gap:6px;align-items:baseline;font-size:12px;font-family:monospace;margin-bottom:2px"><span style="color:#9ca3af;width:70px;flex-shrink:0">Formula:</span><span style="color:#374151">'+f.symbolic+'</span></div>'+
+        '<div style="display:flex;gap:6px;align-items:baseline;font-size:12px;font-family:monospace;margin-bottom:2px"><span style="color:#9ca3af;width:70px;flex-shrink:0">Values:</span><span style="color:#374151">'+f.substitution+'</span></div>'+
+        '<div style="display:flex;gap:6px;align-items:baseline;font-size:12px;font-family:monospace"><span style="color:#9ca3af;width:70px;flex-shrink:0">Result:</span><span style="color:#1d4ed8;font-weight:700">'+f.result+'</span></div>'+
+      '</div>';
+    }).join('');
+    secFormula=acc('Method Formula \u2014 Method '+d.method+': '+d.mName,'<div style="background:#eff6ff;border:1px solid #c7d2fe;border-radius:8px;padding:4px 14px">'+fRows2+'</div>',d.formulaSteps.length+' step'+(d.formulaSteps.length>1?'s':''));
+  }
+
+  var secCalc='<div class="cb">'+calcSteps+'<div class="cr">'+d.resultVal+'</div></div>';
+
+  var secEF='<div class="d-row"><div class="d-rl">Value</div><div class="d-rv">'+d.ef.val+'</div></div>'+
+    '<div class="d-row"><div class="d-rl">Source</div><div class="d-rv">'+d.ef.src+'</div></div>'+
+    '<div class="d-row"><div class="d-rl">Version</div><div class="d-rv">'+d.ef.ver+'</div></div>';
+
+  var secSplit='<div class="split-bar"><div style="flex:'+d.splitP+';background:#2563eb"></div>'+(d.splitT>0?'<div style="flex:'+d.splitT+';background:#f59e0b"></div>':'')+'</div>'+
+    '<div class="d-row"><div class="d-rl">Product Emissions</div><div class="d-rv">'+d.splitP+'%</div></div>'+
+    '<div class="d-row"><div class="d-rl">Transport Emissions</div><div class="d-rv"'+(d.splitT===0?' style="color:#9ca3af"':'')+'>'+d.splitT+'%</div></div>';
+
+  // Assemble drawer
+  document.getElementById('dContent').innerHTML=
+    '<div class="d-hdr"><div style="display:flex;align-items:center;gap:10px;margin-bottom:4px"><div class="d-product">'+d.product+'</div><span class="mp '+mc[d.method]+'" style="font-size:10px">'+d.mName+'</span></div><div class="d-vendor">'+d.vendor+'</div><div class="d-meta"><span>'+d.date+'</span><span>'+d.loc+'</span>'+(d.country?'<span>'+d.country+'</span>':'')+'</div></div>'+
+    '<div class="d-stats"><div class="d-st"><div class="d-st-l">Emissions</div><div class="d-st-v">'+d.emissions+'</div><div class="d-st-u">tCO\u2082e</div></div><div class="d-st"><div class="d-st-l">Quantity</div><div class="d-st-v" style="font-size:14px">'+d.qty+'</div></div><div class="d-st"><div class="d-st-l">Spend</div><div class="d-st-v" style="font-size:14px">'+d.spend+'</div><div class="d-st-u">'+d.spendCur+'</div></div><div class="d-st"><div class="d-st-l">Quality</div><div class="d-st-v" style="color:'+d.qColor+';font-size:14px">'+d.quality+'</div></div></div>'+
+    '<div style="padding:16px 28px 48px">'+
+    acc('Method Justification',secJustification,null,true)+
+    acc('Inputs',secInputs,d.inputs.length+' fields')+
+    secCurrency+
+    secInflation+
+    secFormula+
+    acc('Calculation Steps',secCalc,d.calc.length+' steps')+
+    acc('Emission Factor',secEF)+
+    (d.splitT>0?acc('Emission Split',secSplit):'')+
+    acc('Item Details',secItemDetails)+
+    '</div>';
+
+  document.getElementById('dOv').classList.add('open');
+  document.getElementById('dPanel').classList.add('open');
+}
+function closeD(){document.getElementById('dOv').classList.remove('open');document.getElementById('dPanel').classList.remove('open')}
+document.addEventListener('keydown',function(e){if(e.key==='Escape')closeD()});
+
+var grpTableObs = new IntersectionObserver(function(entries){
+  var btn = document.getElementById('stickyGrpBtn');
+  if(btn) btn.style.opacity = entries[0].isIntersecting ? '0' : '1';
+  if(btn) btn.style.pointerEvents = entries[0].isIntersecting ? 'none' : 'auto';
+},{threshold:0.1});
+var tblEl = document.getElementById('grpBreakdownTable');
+if(tblEl) grpTableObs.observe(tblEl);
+</script>
+
+</body>
+</html>
